@@ -13,6 +13,23 @@ automatically return eligible **calendar events and to-dos from its connected do
 same saved type levels. Generic **Unavailable** blocks from separately selected calendars remain optional. Connecting the two does not grant access to either side's
 full workspace.
 
+## Install on a fresh Mac
+
+With Git, Python 3.13, Docker Desktop and Ollama installed, and Docker running:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Perti-Laboratories/Airlock/work-pilot/scripts/install.sh | bash
+```
+
+Installs into `~/Applications/Airlock`, downloads local models, and starts after login.
+Open **http://127.0.0.1:8741**. No connector or account is connected automatically; sharing starts paused.
+This is a fresh-install command: it refuses an existing installation or database volume.
+For prerequisites, recovery, and optional pairing, see [the installation guide](docs/WORK_LAPTOP_START.md).
+
+From version 0.14.0, use **Settings & Activity → General → Software updates → Check for updates →
+Back up & install update**. Airlock backs up locally, installs the checked `work-pilot` revision,
+restarts, and offers **Reload Airlock**. It never installs a release without your click.
+
 ## What can cross the boundary?
 
 | Information | Current external-sharing behavior |

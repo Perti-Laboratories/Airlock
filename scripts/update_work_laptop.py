@@ -1,5 +1,6 @@
 """Back up and fast-forward an installed work-pilot checkout; never reset local identity."""
 import argparse
+import fcntl
 from datetime import datetime, UTC
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ def run(args, root, **kwargs):
 
 
 def git(root, *args):
-    return run(['git', *args], root, capture_output=True, text=True).stdout.strip()
+    return run(['git', *args], root, capture_output=True, text=True, timeout=60).stdout.strip()
 
 
 def verify_origin(root):
@@ -54,8 +55,10 @@ def plan(root, plist):
     return previous, target, login
 
 
-def update(root, plist, backup_parent, check=False):
+def update(root, plist, backup_parent, check=False, expected_target=None):
     previous, target, login = plan(root, plist)
+    if expected_target is not None and target != expected_target:
+        raise SystemExit('The release changed since your check. Check for updates again; no services were stopped.')
     print(f'Installed: {previous}\nAvailable: {target}', flush=True)
     if check or previous == target:
         print('Check complete; workspace unchanged.' if check else 'Already on the current work-pilot release.')
@@ -94,7 +97,13 @@ def main():
     if sys.platform != 'darwin':
         raise SystemExit('This updater supports the macOS work-pilot installation.')
     os.umask(0o077)
-    update(ROOT, Path.home() / 'Library/LaunchAgents/io.perti.airlock.plist',
+    (ROOT / 'data').mkdir(mode=0o700, exist_ok=True)
+    with (ROOT / 'data/update.lock').open('a') as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit('An update operation is already running.') from None
+        update(ROOT, Path.home() / 'Library/LaunchAgents/io.perti.airlock.plist',
            args.backup_dir.expanduser().resolve(), check=args.check)
 
 

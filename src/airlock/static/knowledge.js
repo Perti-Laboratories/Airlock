@@ -1,6 +1,7 @@
 'use strict';
 let chatAttachments=[],editingContact=null,pendingRemoval=null;
 async function refreshModels(){
+ await refreshSoftwareUpdates();
  await refreshPower();
  await refreshContextProcessing();
  const d=await api('/api/models');const select=$('#chat-model-choice');select.replaceChildren();

@@ -359,5 +359,7 @@ def create_app(settings=None, *, llm=None, sessions=None, google=None):
     attach_knowledge_routes(app, sessions, writer, llm)
     from .company_api import attach_company_routes
     attach_company_routes(app, sessions, writer, llm)
+    from .software_updates_api import attach_update_routes
+    attach_update_routes(app, settings, writer)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

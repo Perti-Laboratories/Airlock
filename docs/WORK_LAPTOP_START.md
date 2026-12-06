@@ -11,6 +11,21 @@ Desktop, complete its first-run setup, and enable its startup at login. The inst
 install system software or accept software licenses. It downloads Python dependencies, a database
 image and local model weights, so allow network access, several GB of disk space and time.
 
+## One-command fresh install
+
+After installing the prerequisites above and starting Docker:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Perti-Laboratories/Airlock/work-pilot/scripts/install.sh | bash
+```
+
+This downloads and executes the installer from the official public repository. Inspect
+[`scripts/install.sh`](../scripts/install.sh) first if your organization requires script review.
+It clones `work-pilot` into `~/Applications/Airlock` and runs the guarded installer. No administrator
+password is requested. It refuses an existing folder or database; use updates for an existing workspace.
+A fresh workspace needs its own account sign-in and connector pairing. It does not copy another Mac's identity.
+After a failed first attempt, preserve the folder and follow the recovery section below; do not delete local state.
+
 Use the tested `work-pilot` branch (recommended for updates), or the source-only archive.
 The archive includes `AIRLOCK_BUILD.json` with its commit and per-file checksums. Its adjacent
 `.sha256` verifies transfer integrity; it is not a publisher signature. Never transfer the personal
@@ -105,6 +120,25 @@ and must be explicitly enabled; it never writes to Google. Company memory stays 
 this first work pilot: its existing prototype only supports a separate local demo service.
 
 ## Recovery and updates
+
+**Version 0.14.0 and later:** open **Settings & Activity → General → Software updates**.
+Click **Check for updates**, then **Back up & install update**. Keep Docker running, this Mac awake,
+and allow several minutes. A separate macOS launchd job survives restarting the app. The page waits
+for Airlock to return, then offers **Reload Airlock**. No Terminal command is needed for later releases.
+There are no scheduled/unattended installs. Sharing rules, accounts and local data are retained.
+
+Only a local authenticated, same-origin browser request can start this job. It accepts fixed check/install
+actions and the exact checked release revision, never a repository URL or shell command. The remote
+connector and chat tools have no update action. UI and Terminal updates share a process lock. The job
+writes owner-only status/log files under `data/`; browser status excludes raw command output. Updates
+trust the official GitHub repository and its administrators; this is not a signed/notarized app updater.
+
+If a release changes between check and install, nothing is stopped: check again. Failed updates show a
+local error and leave data/backups in place; inspect `data/update.log` and use recovery below. During
+restart the page may briefly lose connectivity. It stops automatic retry after 30 minutes rather than
+claiming success. Check and install are available only for macOS Git installations using `work-pilot`.
+
+**Older versions need one Terminal update to gain the button.** From an installed Git checkout on `work-pilot`:
 
 From an installed Git checkout on `work-pilot`:
 

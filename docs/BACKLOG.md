@@ -40,3 +40,13 @@ Next work:
 - Additional providers, recurring to-dos and Windows support.
 
 No planned integration should require either side to expose its full database or raw conversation.
+
+## Desktop updates and Microsoft government sources (#27)
+
+- [x] One-command fresh macOS installation with existing-state/prerequisite guards.
+- [x] Settings check/install flow; independent launchd maintenance job, pre-update backup,
+  pinned fast-forward, shared operation lock, no arbitrary command/URL input, restart feedback.
+- [ ] Acceptance test on the user's work Mac; existing versions need one Terminal upgrade first.
+- [ ] Microsoft government read-only calendar adapter: confirm GCC/GCC High/DoD and tenant registration.
+- [ ] Later opt-in email ingestion with separately consented read permissions.
+- [x] Preserve Google; document Microsoft plan in MICROSOFT_GOVERNMENT.md.
