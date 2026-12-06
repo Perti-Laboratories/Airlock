@@ -111,7 +111,7 @@ def route_attendees(db,llm,event):
             continue
         # Include deleted records: a provider refresh must not resurrect a removed person.
         existing=db.scalar(select(Contact).where(Contact.domain_id==DOMAIN,Contact.email==body.email))
-        refs=[{'type':'google_calendar_attendee','event_id':str(event.id),'source_id':str(event.source_id)}]
+        refs=[{'type':event.external_provider+'_attendee','event_id':str(event.id),'source_id':str(event.source_id)}]
         if existing and existing.status!='active':continue
         try:
             result=contacts.save(db,llm,body,refs=refs)
@@ -134,7 +134,7 @@ def process_once(db,llm):
         return
     from .chat import report
     event=db.scalar(select(CalendarEvent).join(CalendarSource).where(
-        CalendarEvent.domain_id==DOMAIN,CalendarEvent.external_provider=='google_calendar',
+        CalendarEvent.domain_id==DOMAIN,CalendarEvent.external_provider.in_(['google_calendar','microsoft_calendar']),
         CalendarSource.enabled.is_(True),CalendarEvent.status.not_in(['cancelled','declined','deleted']),
         or_(CalendarEvent.metadata_['contacts_processed_revision'].as_integer().is_(None),
             CalendarEvent.metadata_['contacts_processed_revision'].as_integer()!=CalendarEvent.revision)

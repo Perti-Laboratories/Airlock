@@ -47,6 +47,16 @@ No planned integration should require either side to expose its full database or
 - [x] Settings check/install flow; independent launchd maintenance job, pre-update backup,
   pinned fast-forward, shared operation lock, no arbitrary command/URL input, restart feedback.
 - [ ] Acceptance test on the user's work Mac; existing versions need one Terminal upgrade first.
-- [ ] Microsoft government read-only calendar adapter: confirm GCC/GCC High/DoD and tenant registration.
+- [x] Microsoft GCC/GCC High read-only calendar adapter, selection, polling, source isolation and reviewed-title shortcut (#29).
+- [ ] Live Microsoft tenant acceptance with IT-approved app registration; DoD remains deferred.
 - [ ] Later opt-in email ingestion with separately consented read permissions.
 - [x] Preserve Google; document Microsoft plan in MICROSOFT_GOVERNMENT.md.
+
+## Microsoft calendar acceptance (#29)
+
+Local 0.15 keeps Google available and adds explicit GCC/GCC High configuration, tenant-bound desktop
+PKCE, read-only basic-calendar permissions, separate Keychain storage, atomic calendarView polling,
+recurrence/exception/cancellation reconciliation, all-day timezone handling and provider-aware contact
+provenance. New sources are private; Set sharing title opens per-event outbound alias review. Event/policy
+changes require re-review. No email, writes, proxy/broker integration or automatic account/cloud selection.
+Synthetic validation does not replace a live tenant test; use docs/MICROSOFT_GOVERNMENT.md with IT.

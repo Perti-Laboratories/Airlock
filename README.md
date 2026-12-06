@@ -30,6 +30,15 @@ From version 0.14.0, use **Settings & Activity → General → Software updates 
 Back up & install update**. Airlock backs up locally, installs the checked `work-pilot` revision,
 restarts, and offers **Reload Airlock**. It never installs a release without your click.
 
+## Microsoft government calendars
+
+Version 0.15.0 adds an optional **Microsoft Calendar** connection under Settings & Activity → Connections.
+Choose **GCC** or **GCC High** and supply your IT-approved tenant/app IDs. It uses read-only calendar
+access with local five-minute polling; no Microsoft email or calendar writes. Google remains available.
+New sources stay private. Open an event → **Set sharing title** to review a separate outbound alias;
+saving an alias does not enable sharing. See [Microsoft setup and IT handoff](docs/MICROSOFT_GOVERNMENT.md).
+Live tenant sign-in requires organizational configuration and acceptance testing.
+
 ## What can cross the boundary?
 
 | Information | Current external-sharing behavior |

@@ -35,3 +35,11 @@ test('generic external availability is red and distinct from connected domain re
  assert.deepEqual(cal.source({source:'connector',origin:'availability'}),{key:'availability',label:'External',color:'#c53030'});
  assert.notEqual(cal.source({source:'connector',origin:'recipient'}).color,'#c53030');
 });
+
+test('Microsoft sources have their own provider label and stable color',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');const context=vm.createContext({});
+ vm.runInContext(fs.readFileSync('src/airlock/static/calendar-layout.js','utf8')+';this.layout=CalendarLayout;',context);
+ const source=context.layout.source({source:'microsoft',source_id:'ms-one'},[{id:'ms-one',name:'Work'}]);
+ assert.equal(source.label,'Microsoft · Work');assert.equal(source.color,context.layout.source({source:'microsoft',source_id:'ms-one'}).color);
+ assert.notEqual(source.color,'#c53030');
+});

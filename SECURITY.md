@@ -169,3 +169,26 @@ notes, retains source references, logs the match method and reindexes changed co
 Full notes refuse enrichment rather than truncate history. No contact field enters the external
 planning protocol. Existing duplicates are not bulk merged, and imported review cases currently
 require manually editing the intended contact; a dedicated merge/review screen remains future work.
+
+## Microsoft Calendar (local 0.15)
+
+Microsoft GCC and GCC High use explicit, distinct identity/API host pairs and a UUID-scoped tenant.
+The desktop public-client flow uses PKCE S256, expiring one-use state and a loopback redirect. No
+client secret, password flow, cloud inference or automatic cloud fallback is introduced. Tokens and
+app configuration stay in a separate macOS Keychain service. Token grants must contain Calendars.ReadBasic
+and no unrequested permissions. Refresh rotation preserves the account binding; changing accounts/cloud
+requires disconnect. Provider IDs are namespaced by cloud/tenant/account/default-calendar identity before creating local mirrors.
+
+HTTPS requests do not follow redirects or ambient proxies. Pagination is constrained to the selected
+cloud's exact host and current calendar resource, with page/record/response-size limits. Queries exclude
+event bodies, attachments and mail. OAuth codes/tokens and raw provider errors are excluded from audit
+records and browser error messages; normal application startup disables access logs, including callback
+query strings. Complete bounded fetches commit atomically, with rollback and source staleness on failure.
+Calendar writes are unavailable. Source contact routing remains local and preserves provider provenance.
+
+New sources have no release approval. Account connection, calendar selection and custom-title editing
+never unpause sharing. The event's reviewed display title is a separate projection field, bound to event
+and policy revisions; notes/locations/attendees stay outside the exchange allowlist. This is user review,
+not a CUI classifier, declassification authority, certification or a guarantee that metadata is harmless.
+Local database content, embeddings and backups remain within the organization's required protection scope.
+Live GCC/GCC High sign-in and organizational access policies must be acceptance-tested with IT.

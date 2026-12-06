@@ -22,6 +22,7 @@ async function refreshConnections() {
     $('#google-signin-status').textContent = 'Google connected. Choose which calendars to read.';
     $('#google-auth-link').hidden = true;
   }
+  await refreshMicrosoft();
   await refreshCalendar();
   if (status.connected && document.querySelector('#calendar-sources').children.length) {
     $('#google-next-step').textContent = '';
@@ -110,15 +111,7 @@ async function refreshReleases({preserveDraft=false}={}) {
     if (item.candidate) {
       const details=el('details','inline-help');details.append(el('summary','','View allowed fields'),el('pre','release-payload',JSON.stringify(item.candidate,null,2)));card.append(details);
     }
-    card.append(button('Edit sharing', () => {
-      releaseState.selected = item;
-      $('#release-event-name').textContent = item.local_title;
-      $('#release-event-mode').value = item.override_mode;
-      $('#release-event-title').value = item.display_title || '';
-      $('#release-event-title').disabled = item.override_mode !== 'reviewed';
-      $('#release-exception-error').textContent = '';
-      $('#release-exception').showModal();
-    }, 'secondary'));
+    card.append(button('Edit sharing', () => openReleaseReview(item), 'secondary'));
     target.append(card);
   }
   if (!preview.items.length) target.append(el('div','empty-card','No upcoming events.'));
@@ -174,3 +167,22 @@ $('#release-exception-form').addEventListener('submit', async event => {
     $('#release-exception').close(); await refreshReleases();
   } catch (e) {$('#release-exception-error').textContent = e.message;}
 });
+
+function openReleaseReview(item){
+ releaseState.selected=item;
+ $('#release-event-name').textContent=item.local_title;
+ $('#release-event-mode').value=item.override_mode;
+ $('#release-event-title').value=item.display_title||'';
+ $('#release-event-title').disabled=item.override_mode!=='reviewed';
+ $('#release-exception-error').textContent='';
+ $('#release-exception').showModal();
+}
+async function editCalendarSharing(event){
+ try{
+  const [policy,preview]=await Promise.all([api('/api/release-policy'),api('/api/release-preview')]);
+  releaseState.policy=policy;
+  const item=preview.items.find(i=>i.event_id===event.id)||{event_id:event.id,event_revision:event.revision,local_title:event.title,override_mode:'reviewed',display_title:''};
+  $('#event-detail').close();
+  openReleaseReview({...item,override_mode:'reviewed'});
+ }catch(e){$('#event-detail-error').textContent=e.message;}
+}

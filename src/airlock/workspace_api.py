@@ -37,7 +37,7 @@ class Enabled(StrictModel):
     enabled: bool
 
 
-def attach_workspace_routes(app, sessions, writer, google, compute_lock, settings):
+def attach_workspace_routes(app, sessions, writer, google, compute_lock, settings, microsoft=None):
     @app.get("/api/calendar")
     def calendar(start: datetime, end: datetime):
         from .exchange import availability_status
@@ -230,7 +230,7 @@ def attach_workspace_routes(app, sessions, writer, google, compute_lock, setting
         with writer() as db:
             audited(db, "google.disconnect", {}, google.disconnect)
             for source in db.scalars(
-                select(CalendarSource).where(CalendarSource.domain_id == DOMAIN)
+                select(CalendarSource).where(CalendarSource.domain_id == DOMAIN, CalendarSource.provider == "google")
             ):
                 source.enabled = False
                 source.sync_token = None
@@ -258,6 +258,7 @@ def attach_workspace_routes(app, sessions, writer, google, compute_lock, setting
                 select(CalendarSource).where(
                     CalendarSource.domain_id == DOMAIN,
                     CalendarSource.external_calendar_id == body.calendar_id,
+                    CalendarSource.provider == "google",
                 )
             )
             if source is None:
@@ -287,7 +288,9 @@ def attach_workspace_routes(app, sessions, writer, google, compute_lock, setting
             if not source:
                 raise HTTPException(404)
             if body.enabled:
-                available = audited(db, "google.calendars.list", {}, google.calendars)
+                provider = microsoft if source.provider == 'microsoft' else google
+                if provider is None:raise ActionError('Calendar provider unavailable.')
+                available = audited(db, source.provider+'.calendars.list', {}, provider.calendars)
                 if not any(c["id"] == source.external_calendar_id for c in available):
                     raise ActionError("This account cannot read the selected calendar.")
                 source.sync_token = None
@@ -303,7 +306,7 @@ def attach_workspace_routes(app, sessions, writer, google, compute_lock, setting
                 "Local processing is busy. Automatic sync will retry shortly."
             )
         try:
-            return run_sync(sessions, google, source_id, force=True)
+            return run_sync(sessions, google, source_id, force=True, microsoft=microsoft)
         finally:
             compute_lock.release()
 

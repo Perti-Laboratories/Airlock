@@ -211,6 +211,9 @@ class CalendarSource(DomainRecord, TimestampMixin, Base):
     __tablename__ = 'calendar_sources'
     __table_args__ = (UniqueConstraint('domain_id', 'external_calendar_id'),)
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    provider: Mapped[str] = mapped_column(String(40), default='google')
+    account_key: Mapped[str | None] = mapped_column(String(64))
+    provider_calendar_id: Mapped[str | None] = mapped_column(Text)
     external_calendar_id: Mapped[str] = mapped_column(String(320))
     name: Mapped[str] = mapped_column(String(240))
     timezone: Mapped[str] = mapped_column(String(80), default='America/New_York')
@@ -239,7 +242,7 @@ class CalendarEvent(DomainRecord, TimestampMixin, Base):
     __table_args__ = (UniqueConstraint('source_id', 'external_event_id'),
                      CheckConstraint(
                          "end_at > start_at OR (end_at = start_at AND source_id IS NOT NULL "
-                         "AND external_provider IS NOT DISTINCT FROM 'google_calendar' "
+                         "AND external_provider IS NOT NULL AND external_provider IN ('google_calendar','microsoft_calendar') "
                          "AND external_event_id IS NOT NULL AND NOT all_day AND NOT blocks_time "
                          "AND recurrence_rule IS NULL)", name='event_time_order'),
                      CheckConstraint(
