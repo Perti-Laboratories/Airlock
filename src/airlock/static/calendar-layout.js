@@ -39,10 +39,10 @@ const CalendarLayout = (() => {
   }
   function source(event,sources=[]) {
     if(event.source==='connector')return event.origin==='recipient'?{key:'incoming',label:'Incoming · connected planner',color:'#8056a4'}:{key:'availability',label:'External',color:'#c53030'};
-    if(event.source==='google'){
+    if(event.source==='google'||event.source==='microsoft'){
       const id=event.source_id||'google';let hash=0;for(const ch of id)hash=(hash*31+ch.charCodeAt(0))>>>0;
       const palette=['#2563a6','#a85025','#287b85','#a0376b','#6b65ad','#7c7026'];
-      return {key:id,label:'Google · '+(sources.find(s=>s.id===id)?.name||'Calendar'),color:palette[hash%palette.length]};
+      return {key:id,label:(event.source==='microsoft'?'Microsoft · ':'Google · ')+(sources.find(s=>s.id===id)?.name||'Calendar'),color:palette[hash%palette.length]};
     }
     return {key:'local',label:'Local workspace',color:'#367052'};
   }

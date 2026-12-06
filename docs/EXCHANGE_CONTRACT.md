@@ -8,7 +8,7 @@ not import the local assistant, its ORM or its model runtime. See `CONNECTOR.md`
 
 Airlock is a standalone local, single-domain service. The optional Airlock Connector is a separate
 service with separate storage and credentials. Any harness can consume the connector API; local
-Airlock neither identifies nor invokes that harness. Connecting a harness does not give it source access, Google credentials,
+Airlock neither identifies nor invokes that harness. Connecting a harness does not give it source access, Google or Microsoft credentials,
 local memory/history, policy-editing authority, or an execution tool.
 
 Local Airlock initiates all network calls. No incoming laptop webhook, database tunnel, shared
@@ -60,7 +60,7 @@ ID and revision. This receipt means applied to **connector storage**, not to a d
 The harness must implement and report its own successful application to its data model.
 
 Airlock checks exchange about every 30 seconds while running, renews unchanged leases about every
-two minutes, and retries errors with bounded backoff. Google ingestion is separately about every
+two minutes, and retries errors with bounded backoff. Google and Microsoft ingestion are separately about every
 five minutes; exchange runs independently of local model inference. There is no real-time SLA. Offline/sleep prevents
 updates. Once a release expires, the connector feed returns no items and marks itself stale;
 harnesses must honor expiry even while their own connection is down. Keep stale availability

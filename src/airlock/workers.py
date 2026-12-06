@@ -9,8 +9,9 @@ from .agents import recover_runs, tick_schedules, process_next
 
 
 class LocalWorker:
-    def __init__(self, sessions, llm, google, compute_lock, release_lock=None):
+    def __init__(self, sessions, llm, google, compute_lock, release_lock=None, microsoft=None):
         self.sessions, self.llm, self.google = sessions, llm, google
+        self.microsoft = microsoft
         self.compute_lock = compute_lock
         self.release_lock = release_lock or threading.RLock()
         self.stop_event = threading.Event()
@@ -41,7 +42,7 @@ class LocalWorker:
             if self.stop_event.is_set():
                 return
             with self.release_lock:
-                run_sync(self.sessions, self.google, source)
+                run_sync(self.sessions, self.google, source, microsoft=self.microsoft)
 
     def model_once(self):
         if not self.compute_lock.acquire(blocking=False):

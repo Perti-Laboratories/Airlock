@@ -29,6 +29,7 @@ def source_payload(source):
     )
     return {
         "id": str(source.id),
+        "provider": source.provider,
         "name": source.name,
         "timezone": source.timezone,
         "enabled": source.enabled,
@@ -239,7 +240,7 @@ def sync_source(db, google, source):
     return {"source_id": str(source.id), "changes": changes, "full_sync": full}
 
 
-def run_sync(sessions, google, source_id, *, force=False):
+def run_sync(sessions, google, source_id, *, force=False, microsoft=None):
     from .chat import report
 
     with sessions() as db:
@@ -253,11 +254,19 @@ def run_sync(sessions, google, source_id, *, force=False):
         if not force and source.next_sync_at and source.next_sync_at > now():
             return {"status": "waiting"}
         try:
+            def synchronize():
+                if source.provider == 'microsoft':
+                    from .microsoft_sync import sync_source as sync_microsoft
+                    from .microsoft import MicrosoftError
+                    if microsoft is None:raise MicrosoftError('Microsoft calendar provider is unavailable.')
+                    return sync_microsoft(db,microsoft,source)
+                if source.provider != 'google':raise GoogleError('Unknown calendar provider.')
+                return sync_source(db,google,source)
             result = audited(
                 db,
                 "calendar.sync",
                 {"source_id": str(source.id)},
-                lambda: sync_source(db, google, source),
+                synchronize,
             )
             r = report(
                 db,
@@ -269,6 +278,7 @@ def run_sync(sessions, google, source_id, *, force=False):
             db.commit()
             return {"status": "completed", "report_id": str(r.id), **result}
         except Exception as exc:
+            from .microsoft import MicrosoftError
             restore_audit_after_rollback(db)
             source = db.get(CalendarSource, source_id)
             source.failure_count += 1
@@ -277,7 +287,7 @@ def run_sync(sessions, google, source_id, *, force=False):
             )
             source.error = (
                 str(exc)
-                if isinstance(exc, GoogleError)
+                if isinstance(exc, (GoogleError, MicrosoftError))
                 else "Calendar sync failed; previous data is retained."
             )
             r = report(

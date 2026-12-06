@@ -226,3 +226,11 @@ On To-dos, confirm the connected-task count and turn on Show finished to inspect
 Add a synthetic contact, then add the same email with a new note: one contact should contain both
 notes. A plausible nickname may use local semantic matching; unclear identity should request details.
 Remove the synthetic contact when finished. No new sharing permissions are required by this update.
+
+## Microsoft GCC / GCC High
+
+After updating to 0.15.0, use **Settings & Activity → Connections → Microsoft Calendar**.
+IT supplies the cloud, tenant ID, app ID and consent configuration; follow
+[Microsoft setup](MICROSOFT_GOVERNMENT.md). Google stays available. Connecting does not enable
+sharing. Use **Calendar → event → Set sharing title** for a separate reviewed outbound title,
+and inspect the Sharing preview before explicitly enabling any release.

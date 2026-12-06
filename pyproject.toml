@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "airlock-local"
-version = "0.14.0"
+version = "0.15.0"
 description = "Local single-domain chat and curated memory"
 requires-python = ">=3.11"
 dependencies = [
@@ -24,7 +24,7 @@ airlock-connector = "airlock_connector.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-airlock = ["static/*", "google_desktop_client.json"]
+airlock = ["static/*", "timezone_data/*", "google_desktop_client.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
