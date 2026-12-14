@@ -67,3 +67,5 @@ Local 0.16 adds optional Outlook ICS subscription intake with Keychain-only URLs
 fetching, bounded isolated parsing, atomic mirrors, recurring exceptions and private source defaults.
 Local display and existing approved-release controls work unchanged; no new connector fields or
 Microsoft writes. Tenant publishing and physical work-Mac acceptance remain environment-specific.
+
+- #33: 0.16.1 fixes BOM/calendar-zone compatibility, adds static private import diagnostics and calendar connection removal; direct Graph setup hidden. Live feed retest pending.

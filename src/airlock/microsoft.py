@@ -198,6 +198,11 @@ class MicrosoftCalendar:
             self.vault.delete('account')
             self.pending.clear()
 
+    def remove(self):
+        self.disconnect()
+        with self.lock:
+            self.vault.delete('client')
+
     def _token(self, config):
         value = self.vault.get('tokens')
         if not value or value.get('client') != config:

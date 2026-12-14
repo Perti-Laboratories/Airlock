@@ -9,10 +9,27 @@ from zoneinfo import ZoneInfo
 
 MAX_EVENTS = 5000
 
+# Only these static codes may cross the parser boundary. Never emit exception text.
+ERROR_CODES = {
+    'Invalid calendar envelope': 'ICS_ENVELOPE',
+    'Not a complete subscription': 'ICS_SNAPSHOT',
+    'Invalid or oversized calendar': 'ICS_COMPONENTS',
+    'VFREEBUSY is not an event subscription': 'ICS_FREEBUSY',
+    'Missing or duplicate identity': 'ICS_IDENTITY',
+    'Unsupported recurrence density': 'ICS_RECURRENCE',
+    'Unresolved timezone': 'ICS_TIMEZONE',
+    'Mixed date types': 'ICS_DATES',
+    'Invalid duration': 'ICS_DATES',
+    'Too many occurrences': 'ICS_LIMIT',
+    'Duplicate occurrence': 'ICS_IDENTITY',
+}
+
 
 def decode(raw, timezone, first, last):
     import icalendar
     import recurring_ical_events
+    # UTF-8 signatures are transport metadata, not part of the VCALENDAR envelope.
+    raw = raw.removeprefix(b'\xef\xbb\xbf')
     if len(raw) > 1_000_000 or not raw.lstrip().startswith(b'BEGIN:VCALENDAR') or not raw.rstrip().endswith(b'END:VCALENDAR'):
         raise ValueError('Invalid calendar envelope')
     calendar = icalendar.Calendar.from_ical(raw)
@@ -46,16 +63,7 @@ def decode(raw, timezone, first, last):
     zone = ZoneInfo(timezone)
     # Apply the calendar zone only to floating values. Converting existing UTC series
     # into a wall-clock zone changes recurrence semantics and can corrupt DST folds.
-    floating_name = str(calendar.get('X-WR-TIMEZONE') or timezone)
-    try:
-        floating_zone = ZoneInfo(floating_name)
-    except (ValueError, KeyError):
-        embedded = next((c for c in calendar.walk('VTIMEZONE') if str(c.get('TZID')) == floating_name), None)
-        if embedded is not None:
-            floating_zone = embedded.to_tz()
-        else:
-            windows = json.loads((Path(__file__).parent/'timezone_data/windows_zones.json').read_text())
-            floating_zone = ZoneInfo(windows[floating_name])
+    floating_zone = None
     for event in calendar.walk('VEVENT'):
         for key in ('DTSTART', 'DTEND', 'RECURRENCE-ID', 'RDATE', 'EXDATE'):
             values = event.get(key)
@@ -63,8 +71,27 @@ def decode(raw, timezone, first, last):
                 continue
             for value in values if isinstance(values, list) else [values]:
                 for item in value.dts if hasattr(value, 'dts') else [value]:
-                    if isinstance(item.dt, datetime) and item.dt.tzinfo is None:
-                        item.dt = item.dt.replace(tzinfo=floating_zone)
+                    if not isinstance(item.dt, datetime) or item.dt.tzinfo is not None:
+                        continue
+                    tzid = item.params.get('TZID') or value.params.get('TZID')
+                    if tzid:
+                        # Do not treat an unresolved explicit zone as floating time.
+                        raise ValueError('Unresolved timezone')
+                    if floating_zone is None:
+                        floating_name = str(calendar.get('X-WR-TIMEZONE') or timezone)
+                        try:
+                            floating_zone = ZoneInfo(floating_name)
+                        except (ValueError, KeyError):
+                            embedded = next((c for c in calendar.walk('VTIMEZONE') if str(c.get('TZID')) == floating_name), None)
+                            if embedded is not None:
+                                floating_zone = embedded.to_tz()
+                            else:
+                                windows = json.loads((Path(__file__).parent/'timezone_data/windows_zones.json').read_text())
+                                try:
+                                    floating_zone = ZoneInfo(windows[floating_name])
+                                except KeyError:
+                                    raise ValueError('Unresolved timezone') from None
+                    item.dt = item.dt.replace(tzinfo=floating_zone)
     result = []
     seen = set()
     for index, event in enumerate(islice(recurring_ical_events.CalendarQuery(calendar, skip_bad_series=False).after(first), MAX_EVENTS + 1)):
@@ -111,7 +138,11 @@ def main():
         raw = sys.stdin.buffer.read(1_000_001)
         result = decode(raw, sys.argv[1], datetime.fromisoformat(sys.argv[2]), datetime.fromisoformat(sys.argv[3]))
         print(json.dumps(result))
-    except Exception:
+    except (ImportError, ModuleNotFoundError):
+        print(json.dumps({'error': 'ICS_RUNTIME'}))
+        sys.exit(1)
+    except Exception as exc:
+        print(json.dumps({'error': ERROR_CODES.get(str(exc), 'ICS_FORMAT')}))
         sys.exit(1)  # Never emit source text/URLs into stderr or application logs.
 
 

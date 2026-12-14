@@ -229,11 +229,9 @@ Remove the synthetic contact when finished. No new sharing permissions are requi
 
 ## Microsoft GCC / GCC High
 
-After updating to 0.15.0, use **Settings & Activity → Connections → Microsoft Calendar**.
-IT supplies the cloud, tenant ID, app ID and consent configuration; follow
-[Microsoft setup](MICROSOFT_GOVERNMENT.md). Google stays available. Connecting does not enable
-sharing. Use **Calendar → event → Set sharing title** for a separate reviewed outbound title,
-and inspect the Sharing preview before explicitly enabling any release.
+Use **Connections → Calendar link** with an approved Outlook ICS publishing URL.
+Direct Graph setup is hidden in 0.16.1. Existing connections retain cleanup controls.
+Google remains available; new connections do not enable sharing.
 
 ### Outlook publishing links (0.16.0)
 

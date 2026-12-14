@@ -32,12 +32,10 @@ restarts, and offers **Reload Airlock**. It never installs a release without you
 
 ## Microsoft government calendars
 
-Version 0.15.0 adds an optional **Microsoft Calendar** connection under Settings & Activity → Connections.
-Choose **GCC** or **GCC High** and supply your IT-approved tenant/app IDs. It uses read-only calendar
-access with local five-minute polling; no Microsoft email or calendar writes. Google remains available.
-New sources stay private. Open an event → **Set sharing title** to review a separate outbound alias;
-saving an alias does not enable sharing. See [Microsoft setup and IT handoff](docs/MICROSOFT_GOVERNMENT.md).
-Live tenant sign-in requires organizational configuration and acceptance testing.
+Use **Settings & Activity → Connections → Calendar link** for an Outlook publishing subscription.
+Direct Microsoft Graph setup is hidden as of 0.16.1; existing Graph connections can still be removed.
+Google remains available. New sources stay private until you approve their sharing rules.
+See [calendar link setup](docs/CALENDAR_LINKS.md).
 
 ## What can cross the boundary?
 
