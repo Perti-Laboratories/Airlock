@@ -37,7 +37,7 @@ class Enabled(StrictModel):
     enabled: bool
 
 
-def attach_workspace_routes(app, sessions, writer, google, compute_lock, settings, microsoft=None):
+def attach_workspace_routes(app, sessions, writer, google, compute_lock, settings, microsoft=None, links=None):
     @app.get("/api/calendar")
     def calendar(start: datetime, end: datetime):
         from .exchange import availability_status
@@ -287,13 +287,15 @@ def attach_workspace_routes(app, sessions, writer, google, compute_lock, setting
             )
             if not source:
                 raise HTTPException(404)
-            if body.enabled:
+            if body.enabled and source.provider != "ics":
                 provider = microsoft if source.provider == 'microsoft' else google
                 if provider is None:raise ActionError('Calendar provider unavailable.')
                 available = audited(db, source.provider+'.calendars.list', {}, provider.calendars)
                 if not any(c["id"] == source.external_calendar_id for c in available):
                     raise ActionError("This account cannot read the selected calendar.")
                 source.sync_token = None
+                source.next_sync_at = None
+            if body.enabled:
                 source.next_sync_at = None
             source.enabled = body.enabled
             db.commit()
@@ -306,7 +308,7 @@ def attach_workspace_routes(app, sessions, writer, google, compute_lock, setting
                 "Local processing is busy. Automatic sync will retry shortly."
             )
         try:
-            return run_sync(sessions, google, source_id, force=True, microsoft=microsoft)
+            return run_sync(sessions, google, source_id, force=True, microsoft=microsoft, links=links)
         finally:
             compute_lock.release()
 

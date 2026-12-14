@@ -147,7 +147,7 @@ def event_payload(event, start=None, end=None):
         location=event.location,
         recurrence_rule=event.recurrence_rule,
         status=event.status,
-        source=("microsoft" if event.external_provider == "microsoft_calendar" else "google") if event.source_id else "local",
+        source=({"microsoft_calendar":"microsoft","ics_calendar":"ics"}.get(event.external_provider,"google")) if event.source_id else "local",
         source_id=str(event.source_id) if event.source_id else None,
         local_note=event.local_note,
         revision=event.revision,

@@ -192,3 +192,13 @@ and policy revisions; notes/locations/attendees stay outside the exchange allowl
 not a CUI classifier, declassification authority, certification or a guarantee that metadata is harmless.
 Local database content, embeddings and backups remain within the organization's required protection scope.
 Live GCC/GCC High sign-in and organizational access policies must be acceptance-tested with IT.
+
+## Outlook publishing links
+
+Calendar-link subscriptions store the publishing URL in macOS Keychain and use a fixed Microsoft
+HTTPS host/path allowlist. URLs are not serialized into reports, calendar provenance or external
+projections. The isolated bounded parser does not fetch embedded URLs, execute alarms or import
+bodies/attendees/attachments. New subscriptions are private under existing source/type release gates.
+Publishing itself grants access to anyone holding the URL; the Airlock release boundary cannot
+restrict or revoke Microsoft's original feed. Use the minimum organization-permitted publishing
+level and treat the link as a credential. See [setup and limitations](docs/CALENDAR_LINKS.md).

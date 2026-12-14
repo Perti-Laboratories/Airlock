@@ -60,3 +60,10 @@ recurrence/exception/cancellation reconciliation, all-day timezone handling and 
 provenance. New sources are private; Set sharing title opens per-event outbound alias review. Event/policy
 changes require re-review. No email, writes, proxy/broker integration or automatic account/cloud selection.
 Synthetic validation does not replace a live tenant test; use docs/MICROSOFT_GOVERNMENT.md with IT.
+
+## Calendar-link subscriptions (#31)
+
+Local 0.16 adds optional Outlook ICS subscription intake with Keychain-only URLs, restricted HTTPS
+fetching, bounded isolated parsing, atomic mirrors, recurring exceptions and private source defaults.
+Local display and existing approved-release controls work unchanged; no new connector fields or
+Microsoft writes. Tenant publishing and physical work-Mac acceptance remain environment-specific.

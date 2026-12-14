@@ -25,7 +25,7 @@ from .security import new_session, valid_session, csrf
 STATIC = Path(__file__).parent / "static"
 
 
-def create_app(settings=None, *, llm=None, sessions=None, google=None, microsoft=None):
+def create_app(settings=None, *, llm=None, sessions=None, google=None, microsoft=None, links=None):
     settings = settings or Settings()
     # Browser cookies are scoped by host/path, not port. Concurrent local
     # workspaces must not overwrite each other's session cookie.
@@ -40,6 +40,8 @@ def create_app(settings=None, *, llm=None, sessions=None, google=None, microsoft
     from .google import GoogleCalendar
     from .microsoft import MicrosoftCalendar
     microsoft = microsoft or MicrosoftCalendar(settings)
+    from .calendar_links import CalendarLinks
+    links = links or CalendarLinks()
     from .workers import LocalWorker
     google = google or GoogleCalendar(settings)
     lock = threading.Lock()
@@ -48,7 +50,7 @@ def create_app(settings=None, *, llm=None, sessions=None, google=None, microsoft
     sessions.configure(info={'release_lock': release_lock})
     from .progress import TurnProgress
     chat_progress = TurnProgress()
-    worker = LocalWorker(sessions,llm,google,lock,release_lock,microsoft=microsoft)
+    worker = LocalWorker(sessions,llm,google,lock,release_lock,microsoft=microsoft,links=links)
     from .power import PowerManager
     power = PowerManager(sessions)
     @asynccontextmanager
@@ -352,9 +354,11 @@ def create_app(settings=None, *, llm=None, sessions=None, google=None, microsoft
         power.refresh()
         return {'report_id':ident, **power.status()}
 
-    attach_workspace_routes(app,sessions,writer,google,lock,settings,microsoft=microsoft)
+    attach_workspace_routes(app,sessions,writer,google,lock,settings,microsoft=microsoft,links=links)
     from .microsoft_api import attach_microsoft_routes
     attach_microsoft_routes(app,sessions,writer,microsoft)
+    from .calendar_links_api import attach_calendar_link_routes
+    attach_calendar_link_routes(app,writer,links,settings)
     from .release_api import attach_release_routes
     attach_release_routes(app, sessions, release_writer)
     from .exchange_api import attach_exchange_routes

@@ -1,0 +1,73 @@
+# Outlook calendar-link subscriptions
+
+Available in Airlock 0.16.0. This optional read-only source uses an Outlook ICS publishing URL;
+it does not require an Airlock Microsoft Graph app registration. Tenant policy must permit
+publishing. GCC/GCC High availability varies; a missing publishing option is not bypassed.
+Google and the authenticated Microsoft Graph connection remain available independently.
+
+## In Outlook on the work computer
+
+1. Open Outlook on the web → Settings → Calendar → Shared calendars.
+2. Under Publish a calendar, choose the calendar and the least detailed permitted view.
+   Prefer availability only when sufficient, or titles and availability when those titles
+   are approved for publishing. Airlock does not need all details.
+3. Publish and copy the **ICS** link. An HTML link or an email sharing invitation will not work.
+4. Keep the link on the work computer; paste it only into the local Airlock form.
+
+Publishing makes the selected fields accessible to anyone possessing the URL. Airlock's later
+release filtering does not protect Microsoft's original feed. A title that Airlock replaces
+with an approved alias may still be visible through that original publishing link. Do not put
+the URL in chat, Git, screenshots, logs, cloud notes or an external connector. If leaked, revoke
+publishing in Outlook and obtain a new link using the organization's supported procedure.
+[Microsoft publishing documentation](https://learn.microsoft.com/en-us/exchange/sharing/publish-subscribe-calendars).
+
+## In Airlock
+
+1. Use Settings & Activity → General → Software updates to install 0.16.0 or newer, then reload.
+2. Open Settings & Activity → Connections → **Calendar link**.
+3. Enter a local name, paste the ICS URL, and choose **Add calendar link**.
+4. Inspect Imported calendars and Calendar. The legend reads **Subscribed · your name**.
+   Incoming availability from the connected planner remains the separate red External source.
+5. Keep this calendar private during testing. Adding a source never changes release rules.
+   After review, use Sharing to enable this source at the intended level. Existing reviewed-title
+   controls also apply; local notes remain local. Avoid importing the same feed through Google
+   or Graph at the same time unless you intentionally want separate mirrors.
+
+Polls run approximately every five minutes while Airlock is awake and online. Microsoft may cache
+its publishing output, so polling is not an instant-update guarantee. Only the date range published
+by Microsoft is available; Airlock cannot recover details/titles that the feed omits. Local ingestion
+is bounded to 90 days back and 366 days ahead. Select Sync now to request a check. Pausing stops
+fetches; Disconnect also deletes the local Keychain URL but retains events marked stale. Neither
+revokes Microsoft's publishing URL. Reconnect by pasting the link again; a rotated link is a new
+private source, so pause/disconnect the old source to avoid duplicate mirrors.
+
+## Data handling and limits
+
+- URL stored only in a dedicated macOS Keychain service, never returned by APIs or included in
+  source metadata, audit arguments, reports, source-only packages or external snapshots.
+- Fetches only HTTPS `/owa/calendar/.../*.ics` URLs on the fixed supported Outlook host allowlist.
+  No redirects, embedded credentials, query strings, cookies, ambient proxies or fallback hosts.
+  Unsupported endpoints fail explicitly; do not weaken the allowlist to bypass tenant controls.
+- Import only title, timing, busy/free status and tentative status. Descriptions, attendee lists,
+  locations, attachments, alarms and embedded URLs are ignored. No mail or Microsoft write access.
+- Stable opaque source/occurrence IDs support updates and moved recurrence exceptions. Local notes
+  survive refresh. A complete valid snapshot reconciles missing/cancelled events. Parse/transport
+  errors retain the previous mirror, mark it stale, and prevent release as fresh calendar context.
+- One-megabyte feed limit, 5,000 component/occurrence limits, restricted recurrence density,
+  child-process CPU/wall-clock limits, and an additional Linux parser memory limit. These are
+  defensive resource limits, not OS-level data isolation or a security certification.
+- Daily/weekly/monthly/yearly recurrence, exclusions, moved/cancelled instances, all-day dates and
+  embedded timezones are supported. Unsupported/dense recurrence, unresolved timezones, VFREEBUSY-only
+  feeds, malformed files and sign-in pages fail without partially replacing the mirror.
+
+## First live acceptance test
+
+With source sharing private, compare a normal event, an all-day event and a recurring meeting with
+Outlook. Create a nonsensitive test event, change its time/title, and cancel it. Check each change
+after Sync now or the normal poll; allow for Microsoft's feed cache. Confirm a local note survives
+refresh. Pause/resume, restart Airlock, and test a revoked link: stale state should appear and
+previous local events should remain. Finally, if authorized, preview a generic busy block or custom
+release title and verify only that projection reaches the connected planner. No Microsoft event
+should be changed by Airlock.
+
+Synthetic automated tests do not establish that a particular government tenant's live feed works.
