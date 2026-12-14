@@ -73,15 +73,11 @@ $('#list-google').addEventListener('click', async () => {
     }, 'secondary')));
   } catch (e) {banner(e.message);}
 });
-$('#disconnect-google').addEventListener('click', async () => {
-  try {
-    await api('/api/google/disconnect', 'POST');
-    if (googleWatch) clearInterval(googleWatch); googleWatch = null;
-    $('#google-choices').replaceChildren(); $('#google-auth-link').hidden = true;
-    $('#google-signin-status').textContent = 'Disconnected locally. Imported records remain paused. Remove the app in Google account settings to revoke the grant there.';
-    await refreshConnections();
-  } catch (e) {banner(e.message);}
-});
+$('#disconnect-google').addEventListener('click', () => removeCalendarConnection('/api/calendar-connections/google', 'Google and all its imported calendars', async () => {
+  if (googleWatch) clearInterval(googleWatch); googleWatch = null;
+  $('#google-choices').replaceChildren(); $('#google-auth-link').hidden = true;
+  $('#google-signin-status').textContent = 'Connection removed locally. Google calendars are unchanged.';
+}));
 
 async function refreshReleases({preserveDraft=false}={}) {
   const policy = await api('/api/release-policy'); releaseState.policy = policy;

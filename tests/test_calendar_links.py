@@ -173,3 +173,35 @@ def test_subscription_api_sync_privacy_and_reconciliation(workspace,monkeypatch)
     assert client.patch(f'/api/calendar-sources/{ident}',json={'enabled':True}).status_code==200
     assert client.post(f'/api/calendar-sources/{ident}/sync',json={}).json()['status']=='failed'
     client.close()
+
+
+def test_utf8_bom_and_unused_calendar_timezone():
+    raw = b'\xef\xbb\xbf'+calendar(BASE).replace(b'VERSION:2.0', b'VERSION:2.0\r\nX-WR-TIMEZONE:Custom Outlook display name')
+    assert parse_calendar(raw, 'America/New_York', FIRST, LAST) == decode(calendar(BASE), 'America/New_York', FIRST, LAST)
+    floating = raw.replace(b'20260305T140000Z', b'20260305T140000')
+    with pytest.raises(CalendarLinkError, match='ICS_TIMEZONE'):
+        parse_calendar(floating, 'America/New_York', FIRST, LAST)
+
+
+@pytest.mark.parametrize('raw,code', [
+    (b'<html>PRIVATE calendar sign in</html>', 'ICS_ENVELOPE'),
+    (calendar(BASE, BASE), 'ICS_IDENTITY'),
+    (calendar(BASE+'\r\nRRULE:FREQ=SECONDLY'), 'ICS_RECURRENCE'),
+    (calendar(BASE).replace(b'DTSTART:20260305T140000Z', b'DTSTART;TZID=PRIVATE-ZONE:20260305T140000'), 'ICS_TIMEZONE'),
+])
+def test_safe_parser_error_categories(raw, code):
+    with pytest.raises(CalendarLinkError, match=code) as exc:
+        parse_calendar(raw, 'America/New_York', FIRST, LAST)
+    assert 'PRIVATE' not in str(exc.value) and len(str(exc.value)) < 240
+
+
+def test_parser_runtime_and_timeout_diagnostics_never_echo_stderr(monkeypatch):
+    from subprocess import TimeoutExpired
+    monkeypatch.setattr('airlock.calendar_links.subprocess.run', lambda *a,**k: SimpleNamespace(returncode=1, stdout=b'', stderr=b'PRIVATE URL'))
+    with pytest.raises(CalendarLinkError, match='ICS_RUNTIME') as exc:
+        parse_calendar(calendar(BASE),'UTC',FIRST,LAST)
+    assert 'PRIVATE' not in str(exc.value)
+    def timeout(*a,**k): raise TimeoutExpired('PRIVATE URL',20)
+    monkeypatch.setattr('airlock.calendar_links.subprocess.run',timeout)
+    with pytest.raises(CalendarLinkError, match='ICS_TIMEOUT'):
+        parse_calendar(calendar(BASE),'UTC',FIRST,LAST)

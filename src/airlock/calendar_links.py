@@ -10,6 +10,20 @@ from .memory import ActionError
 
 MAX_BYTES = 1_000_000
 HOSTS = frozenset({'outlook.office365.com', 'outlook.office365.us', 'outlook.office.com', 'outlook.live.com'})
+PARSER_ERRORS = {
+    'ICS_ENVELOPE': 'The link returned an incomplete calendar or a non-ICS page. Copy the published ICS link again.',
+    'ICS_SNAPSHOT': 'This is a cancellation message, not a published calendar snapshot.',
+    'ICS_COMPONENTS': 'The feed has invalid calendar components or exceeds the component limit.',
+    'ICS_FREEBUSY': 'This feed contains free/busy data instead of events. Publish with titles and availability.',
+    'ICS_IDENTITY': 'The feed has missing or duplicate event identifiers.',
+    'ICS_RECURRENCE': 'The feed contains an unsupported recurrence rule.',
+    'ICS_TIMEZONE': 'An event uses an unresolved time zone.',
+    'ICS_DATES': 'An event contains unsupported or inconsistent dates.',
+    'ICS_LIMIT': 'The feed exceeds the 5,000-occurrence processing limit.',
+    'ICS_TIMEOUT': 'Calendar processing exceeded its time limit.',
+    'ICS_RUNTIME': 'The calendar parser could not start. Reinstall the update and restart Airlock.',
+    'ICS_FORMAT': 'The feed contains an unsupported calendar format.',
+}
 
 
 class CalendarLinkError(ActionError):
@@ -60,10 +74,21 @@ def parse_calendar(raw, timezone, first, last):
     try:
         # Isolated, short-lived parser; raw data is never passed in argv or written to disk.
         result = subprocess.run([sys.executable, '-m', 'airlock.ics_parser', timezone,
-            first.isoformat(), last.isoformat()], input=raw, capture_output=True, timeout=20, check=True)
-        return json.loads(result.stdout)
-    except Exception:
-        raise CalendarLinkError('Published calendar could not be read within the supported format or processing limits; previous data is retained.') from None
+            first.isoformat(), last.isoformat()], input=raw, capture_output=True, timeout=20, check=False)
+        try:
+            payload = json.loads(result.stdout)
+        except (ValueError, TypeError):
+            payload = None
+        if result.returncode == 0 and isinstance(payload, list):
+            return payload
+        code = payload.get('error') if isinstance(payload, dict) else ('ICS_TIMEOUT' if result.returncode < 0 else 'ICS_RUNTIME')
+        if code not in PARSER_ERRORS:
+            code = 'ICS_FORMAT'
+    except subprocess.TimeoutExpired:
+        code = 'ICS_TIMEOUT'
+    except OSError:
+        code = 'ICS_RUNTIME'
+    raise CalendarLinkError(f'{PARSER_ERRORS[code]} [{code}] Previous data retained.') from None
 
 
 class CalendarLinks:

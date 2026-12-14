@@ -359,6 +359,8 @@ def create_app(settings=None, *, llm=None, sessions=None, google=None, microsoft
     attach_microsoft_routes(app,sessions,writer,microsoft)
     from .calendar_links_api import attach_calendar_link_routes
     attach_calendar_link_routes(app,writer,links,settings)
+    from .calendar_removal import attach_calendar_removal_routes
+    attach_calendar_removal_routes(app,writer,release_lock,google,microsoft,links)
     from .release_api import attach_release_routes
     attach_release_routes(app, sessions, release_writer)
     from .exchange_api import attach_exchange_routes

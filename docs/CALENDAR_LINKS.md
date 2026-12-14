@@ -3,7 +3,7 @@
 Available in Airlock 0.16.0. This optional read-only source uses an Outlook ICS publishing URL;
 it does not require an Airlock Microsoft Graph app registration. Tenant policy must permit
 publishing. GCC/GCC High availability varies; a missing publishing option is not bypassed.
-Google and the authenticated Microsoft Graph connection remain available independently.
+Google remains available independently. Direct Microsoft Graph setup is hidden in 0.16.1; existing connections retain removal controls.
 
 ## In Outlook on the work computer
 
@@ -23,7 +23,7 @@ publishing in Outlook and obtain a new link using the organization's supported p
 
 ## In Airlock
 
-1. Use Settings & Activity → General → Software updates to install 0.16.0 or newer, then reload.
+1. Use Settings & Activity → General → Software updates to install 0.16.1 or newer, then reload.
 2. Open Settings & Activity → Connections → **Calendar link**.
 3. Enter a local name, paste the ICS URL, and choose **Add calendar link**.
 4. Inspect Imported calendars and Calendar. The legend reads **Subscribed · your name**.
@@ -37,9 +37,10 @@ Polls run approximately every five minutes while Airlock is awake and online. Mi
 its publishing output, so polling is not an instant-update guarantee. Only the date range published
 by Microsoft is available; Airlock cannot recover details/titles that the feed omits. Local ingestion
 is bounded to 90 days back and 366 days ahead. Select Sync now to request a check. Pausing stops
-fetches; Disconnect also deletes the local Keychain URL but retains events marked stale. Neither
-revokes Microsoft's publishing URL. Reconnect by pasting the link again; a rotated link is a new
-private source, so pause/disconnect the old source to avoid duplicate mirrors.
+fetches. Remove deletes the local Keychain URL, source and imported events (including local notes),
+then withdraws their outbound projections on the next successful connector exchange. Audit history and
+previously curated memories remain. It does not revoke Microsoft's publishing URL. Reconnect by pasting
+the link again; a rotated link is a new private source, so remove the old source to avoid duplicate mirrors.
 
 ## Data handling and limits
 
@@ -71,3 +72,21 @@ release title and verify only that projection reaches the connected planner. No 
 should be changed by Airlock.
 
 Synthetic automated tests do not establish that a particular government tenant's live feed works.
+
+## Removing connections and diagnosing imports (0.16.1)
+
+Use **Remove** beside an imported calendar, or **Remove connection** on Google to remove all of its
+imported calendars and the saved sign-in. A confirmation explains the local deletion; upstream events
+are never edited. Removing an individual Google calendar leaves the account available for other calendars.
+Re-adding a removed calendar requires fresh sharing approval.
+
+Calendar errors now contain a static `ICS_*` code. It is safe to report that code and the displayed
+message without sharing the private link or feed. `ICS_ENVELOPE` indicates a non-calendar or incomplete
+response; `ICS_TIMEZONE` an unresolved zone; `ICS_RUNTIME` a parser installation/startup problem;
+`ICS_TIMEOUT` a processing time limit. Other codes identify event identity, recurrence, date or size
+constraints. Previous imported data is retained and treated as stale on failure. No raw parser
+exception, calendar contents or publishing URL is included in these diagnostics.
+
+The parser accepts UTF-8 byte-order marks and ignores an unused calendar-wide time-zone label when
+all events already specify their own time zones. Unknown zones required by floating events still fail
+rather than silently shifting event times.
