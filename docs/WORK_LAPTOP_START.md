@@ -234,3 +234,10 @@ IT supplies the cloud, tenant ID, app ID and consent configuration; follow
 [Microsoft setup](MICROSOFT_GOVERNMENT.md). Google stays available. Connecting does not enable
 sharing. Use **Calendar → event → Set sharing title** for a separate reviewed outbound title,
 and inspect the Sharing preview before explicitly enabling any release.
+
+### Outlook publishing links (0.16.0)
+
+If your organization permits Outlook calendar publishing, update through General → Software updates,
+then use Connections → Calendar link. Paste the ICS link directly on this Mac; no Graph app registration
+is needed for this source. New subscriptions remain private. See [setup and first test](CALENDAR_LINKS.md)
+before enabling release rules; the original Microsoft publishing URL grants access to its holders.

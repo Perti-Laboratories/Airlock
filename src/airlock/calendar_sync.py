@@ -240,7 +240,7 @@ def sync_source(db, google, source):
     return {"source_id": str(source.id), "changes": changes, "full_sync": full}
 
 
-def run_sync(sessions, google, source_id, *, force=False, microsoft=None):
+def run_sync(sessions, google, source_id, *, force=False, microsoft=None, links=None):
     from .chat import report
 
     with sessions() as db:
@@ -255,6 +255,10 @@ def run_sync(sessions, google, source_id, *, force=False, microsoft=None):
             return {"status": "waiting"}
         try:
             def synchronize():
+                if source.provider == "ics":
+                    from .calendar_links import CalendarLinks
+                    from .calendar_links_sync import sync_source as sync_link
+                    return sync_link(db, links or CalendarLinks(), source)
                 if source.provider == 'microsoft':
                     from .microsoft_sync import sync_source as sync_microsoft
                     from .microsoft import MicrosoftError
@@ -278,6 +282,7 @@ def run_sync(sessions, google, source_id, *, force=False, microsoft=None):
             db.commit()
             return {"status": "completed", "report_id": str(r.id), **result}
         except Exception as exc:
+            from .calendar_links import CalendarLinkError
             from .microsoft import MicrosoftError
             restore_audit_after_rollback(db)
             source = db.get(CalendarSource, source_id)
@@ -287,7 +292,7 @@ def run_sync(sessions, google, source_id, *, force=False, microsoft=None):
             )
             source.error = (
                 str(exc)
-                if isinstance(exc, (GoogleError, MicrosoftError))
+                if isinstance(exc, (GoogleError, MicrosoftError, CalendarLinkError))
                 else "Calendar sync failed; previous data is retained."
             )
             r = report(

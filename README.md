@@ -167,3 +167,11 @@ installed independently with `scripts/build_connector.py`.
 
 [MIT](LICENSE). You may use, modify and redistribute this project, including commercially, under
 that license. Dependencies retain their own licenses. No warranty or fitness guarantee is provided.
+
+### Outlook calendar publishing links
+
+Airlock 0.16 also supports **Settings & Activity → Connections → Calendar link** for an
+organization-permitted Outlook ICS publishing URL. No Graph app registration is needed for this
+option. The link stays in Keychain; titles/times import locally and new calendars start private.
+Anyone holding the original publishing link can read its published fields. Choose the least
+detailed permitted view. See [calendar-link setup and acceptance test](docs/CALENDAR_LINKS.md).

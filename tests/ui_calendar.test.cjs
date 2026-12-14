@@ -43,3 +43,10 @@ test('Microsoft sources have their own provider label and stable color',()=>{
  assert.equal(source.label,'Microsoft · Work');assert.equal(source.color,context.layout.source({source:'microsoft',source_id:'ms-one'}).color);
  assert.notEqual(source.color,'#c53030');
 });
+
+test('subscribed calendars keep their own label and color apart from external overlays',()=>{
+ const source=cal.source({source:'ics',source_id:'link-one'},[{id:'link-one',name:'Work calendar'}]);
+ assert.equal(source.label,'Subscribed · Work calendar');
+ assert.equal(source.color,cal.source({source:'ics',source_id:'link-one'}).color);
+ assert.notEqual(source.color,'#c53030');
+});

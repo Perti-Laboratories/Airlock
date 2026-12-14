@@ -242,7 +242,7 @@ class CalendarEvent(DomainRecord, TimestampMixin, Base):
     __table_args__ = (UniqueConstraint('source_id', 'external_event_id'),
                      CheckConstraint(
                          "end_at > start_at OR (end_at = start_at AND source_id IS NOT NULL "
-                         "AND external_provider IS NOT NULL AND external_provider IN ('google_calendar','microsoft_calendar') "
+                         "AND external_provider IS NOT NULL AND external_provider IN ('google_calendar','microsoft_calendar','ics_calendar') "
                          "AND external_event_id IS NOT NULL AND NOT all_day AND NOT blocks_time "
                          "AND recurrence_rule IS NULL)", name='event_time_order'),
                      CheckConstraint(
