@@ -2,7 +2,7 @@
 from datetime import UTC, date, datetime, timedelta
 import hashlib
 import json
-from itertools import islice
+from itertools import chain, islice
 import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -94,7 +94,16 @@ def decode(raw, timezone, first, last):
                     item.dt = item.dt.replace(tzinfo=floating_zone)
     result = []
     seen = set()
-    for index, event in enumerate(islice(recurring_ical_events.CalendarQuery(calendar, skip_bad_series=False).after(first), MAX_EVENTS + 1)):
+    query = recurring_ical_events.CalendarQuery(calendar, skip_bad_series=False)
+    # after() repeatedly scans short spans and searches to year 9999 when a finite
+    # feed is exhausted. Query each series once within the actual sync window.
+    # Stream the pinned library's Series/Occurrence API to enforce the global cap
+    # before materializing components for the entire calendar.
+    occurrences = chain.from_iterable(series.between(first, last) for series in query.series)
+    for index, occurrence in enumerate(islice(occurrences, MAX_EVENTS + 1)):
+        if index >= MAX_EVENTS:
+            raise ValueError('Too many occurrences')
+        event = occurrence.as_component(query.keep_recurrence_attributes)
         a, b = event.decoded('DTSTART'), event.decoded('DTEND')
         all_day = isinstance(a, date) and not isinstance(a, datetime)
         if all_day != (isinstance(b, date) and not isinstance(b, datetime)):
@@ -102,9 +111,7 @@ def decode(raw, timezone, first, last):
         start = datetime.combine(a, datetime.min.time(), zone) if all_day else a.replace(tzinfo=a.tzinfo or zone)
         end = datetime.combine(b, datetime.min.time(), zone) if all_day else b.replace(tzinfo=b.tzinfo or zone)
         if start >= last:
-            break
-        if index >= MAX_EVENTS:
-            raise ValueError("Too many occurrences")
+            continue
         if end < first:
             continue
         duration = end.astimezone(UTC)-start.astimezone(UTC)
@@ -126,6 +133,8 @@ def decode(raw, timezone, first, last):
             'status': 'tentative' if str(event.get('STATUS', '')).upper() == 'TENTATIVE' else 'scheduled'})
         if len(result) > MAX_EVENTS:
             raise ValueError('Too many occurrences')
+    result.sort(key=lambda row: (datetime.fromisoformat(row['start']).replace(tzinfo=zone)
+        if row['all_day'] else datetime.fromisoformat(row['start'])).astimezone(UTC))
     return result
 
 

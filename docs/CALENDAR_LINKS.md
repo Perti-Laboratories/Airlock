@@ -90,3 +90,13 @@ exception, calendar contents or publishing URL is included in these diagnostics.
 The parser accepts UTF-8 byte-order marks and ignores an unused calendar-wide time-zone label when
 all events already specify their own time zones. Unknown zones required by floating events still fail
 rather than silently shifting event times.
+
+## Recurrence processing (0.16.2)
+
+Calendar expansion queries each series within the existing rolling sync window instead of using
+an unbounded chronological search. This avoids repeated custom-timezone evaluation and searching
+to year 9999 after the last event of a finite feed. The 10-second CPU limit, 20-second wall-time
+limit, 1 MB input cap and 5,000-occurrence cap remain in effect. Errors never commit a partial
+snapshot. A synthetic Outlook-style feed of 50 weekly series with a custom timezone beginning in
+1601 reproduced the earlier timeout; bounded expansion imports its 3,250 in-window occurrences
+within the unchanged limits. An actual tenant feed still requires a local retry after updating.
