@@ -69,3 +69,5 @@ Local display and existing approved-release controls work unchanged; no new conn
 Microsoft writes. Tenant publishing and physical work-Mac acceptance remain environment-specific.
 
 - #33: 0.16.1 fixes BOM/calendar-zone compatibility, adds static private import diagnostics and calendar connection removal; direct Graph setup hidden. Live feed retest pending.
+
+- #35: 0.16.2 bounds ICS recurrence expansion to the sync window, retaining parser limits; synthetic Outlook custom-timezone timeout regression covered.
