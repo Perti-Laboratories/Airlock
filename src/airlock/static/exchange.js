@@ -48,7 +48,8 @@ $('#sharing-toggle').onclick=async()=>{
    const p=releaseState.policy;if(!p)throw Error('Refresh Sharing and try again.');
    // Toggle only the saved policy. Unsaved rule changes cannot be released by this action.
    await api('/api/release-policy','PUT',{expected_revision:p.revision,paused:!s.release_paused,
-    rules:p.rules,type_rules:p.type_rules,acknowledge_titles:Object.values(p.rules).includes('original')});
+    rules:p.rules,type_rules:p.type_rules,acknowledge_titles:Object.values(p.rules).some(v=>['original','attendees'].includes(v)),
+    acknowledge_attendees:p.type_rules.calendar==='attendees'||Object.values(p.rules).includes('attendees')});
    $('#sharing-result').textContent=s.release_paused?'Sharing resumed. Approved records will sync shortly.':'Sharing paused. Released records will be withdrawn on the next successful sync.';
    await refreshReleases({preserveDraft:releaseState.dirty});
   }

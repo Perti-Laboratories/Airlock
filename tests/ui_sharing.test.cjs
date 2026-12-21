@@ -20,7 +20,7 @@ function workspace(overrides={}){
 }
 test('resume changes only saved policy, preserves title authorization and never broadens connection permissions',async()=>{
  const w=workspace();await w.click();assert.equal(w.calls.length,1);
- assert.deepEqual(JSON.parse(JSON.stringify(w.calls[0])),{path:'/api/release-policy',method:'PUT',body:{expected_revision:7,paused:false,rules:w.saved.rules,type_rules:w.saved.type_rules,acknowledge_titles:true}});
+ assert.deepEqual(JSON.parse(JSON.stringify(w.calls[0])),{path:'/api/release-policy',method:'PUT',body:{expected_revision:7,paused:false,rules:w.saved.rules,type_rules:w.saved.type_rules,acknowledge_titles:true,acknowledge_attendees:false}});
  assert.equal(w.node('#sharing-toggle').textContent,'Pause sharing');
 });
 test('unsaved rules cannot be released through Resume',async()=>{
@@ -43,4 +43,13 @@ test('stale-policy rejection is shown without claiming sharing resumed',async()=
  const w=workspace();w.context.api=async()=>{throw Error('Rules changed. Refresh first.');};await w.click();
  assert.equal(w.node('#sharing-result').textContent,'Rules changed. Refresh first.');
  assert.equal(w.node('#sharing-toggle').textContent,'Resume sharing');
+});
+
+test('pause and resume preserve previously acknowledged attendee rules without approving drafts',async()=>{
+ const w=workspace();w.saved.rules.calendar='attendees';w.saved.type_rules.calendar='attendees';
+ for(const paused of [false,true]){
+  await w.click();const last=w.calls.at(-1).body;
+  assert.equal(last.paused,paused);assert.equal(last.acknowledge_attendees,true);
+  assert.equal(last.acknowledge_titles,true);assert.equal(last.type_rules.calendar,'attendees');
+ }
 });
