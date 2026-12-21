@@ -69,7 +69,9 @@ visible as uncertainty, never as proof of free time.
 ## Allowed content
 
 Calendar records contain only `kind=calendar`, export UUID, released title, busy=true, all-day flag,
-start/end and IANA timezone. Timed values require UTC offsets; all-day dates use an exclusive end.
+start/end and IANA timezone. An explicitly enabled attendee tier additionally permits
+`attendees`: up to 100 objects containing only `name` (0–160 characters) and `email` (3–254).
+The field is omitted at lower levels, retaining the existing wire shape. Timed values require UTC offsets; all-day dates use an exclusive end.
 Intervals must be ordered and at most 366 days. Titles are at most 160 characters. Local calendar
 rules remain private by default, with busy-only, explicitly authorized original titles and reviewed
 replacement titles. Event exceptions bind to event/policy revisions. Free/declined or stale-source
@@ -109,6 +111,7 @@ Conflicts remain visible; neither side automatically moves source-owned meetings
 | --- | --- | --- |
 | POST /v1/pair | Private invitation | Bind device public key; return device bearer |
 | POST /v1/releases | Device | Validate/apply signed release snapshot; durable applied receipt |
+| GET /v1/capabilities | Device | Reports `calendar_attendees` support; no source or user content |
 | GET /v1/inbox | Device | Current signed availability snapshot |
 | POST /v1/inbox/ack | Device | Acknowledge locally applied inbound revision |
 | GET /v1/harness/projections | Harness | Full released set, revision, expiry and freshness |
@@ -142,7 +145,7 @@ external harness exchange; company-memory candidate submission remains a separat
 
 | Type | Choices | Additional approval required |
 | --- | --- | --- |
-| Calendar | Off; time blocks only; titles + time blocks | Source rule or current event exception |
+| Calendar | Off; time blocks only; titles + time blocks; titles + times + attendees | Source rule or current event exception |
 | To-dos | Off; reviewed title + status; reviewed title + status + due dates | Current per-to-do title review; due date also needs individual permission |
 | Contacts | Always private | No outbound format implemented |
 | Saved memories | Always private | No outbound format implemented |
@@ -157,7 +160,7 @@ Turning a type back on reuses valid source/item approvals; it does not approve a
 As before, saving a policy revision requires event exceptions to be reviewed again.
 
 `GET/PUT /api/release-policy` includes `type_rules` with fixed keys `calendar`, `todo`, `contacts`,
-`memory`, `company_memory`. Calendar accepts `private|busy|original`; to-do accepts
+`memory`, `company_memory`. Calendar accepts `private|busy|original|attendees`; to-do accepts
 `private|title|title_due`; the remaining types accept only `private`. Unknown types and levels
 are rejected. Omitted keys within a supplied `type_rules` object default to private.
 The receiver contract remains version 1: filtering occurs locally before signing.
@@ -215,14 +218,16 @@ Older connectors continue serving v1; the node shows an upgrade-required return 
 Once a connection is enabled and sharing is unpaused, eligible native records in the bound recipient
 domain automatically queue for Airlock under the saved type ceilings. No per-item send instruction.
 The initial snapshot includes existing eligible records in that domain; later changes reconcile it.
-Only calendar time blocks/title and to-do title/status/optional due date can cross. Other types,
-notes, descriptions, attendees, source credentials and raw source IDs are excluded.
+Only calendar time blocks/title, explicitly approved attendee names/emails and to-do
+title/status/optional due date can cross. Other types, notes, descriptions, source credentials
+and raw source IDs are excluded.
 
 | Local type level | Recipient-to-node projection |
 | --- | --- |
 | Calendar private | No calendar records |
 | Calendar busy | Times and literal Busy |
 | Calendar original | Title (up to 160 characters) and times |
+| Calendar attendees | Title, times and up to 100 attendee names/email addresses |
 | To-do private | No to-dos |
 | To-do title | Title (up to 160 characters) and open/done/archived status |
 | To-do title_due | The same plus due date |
@@ -366,3 +371,36 @@ the other side sees `Context`, not the title or details, and no busy conflict. O
 titles and approve the source title rule; the same opaque ID updates. Create a context
 on the recipient side in the bound domain: Airlock displays it dashed and nonblocking,
 without echoing it back. Disable context and verify withdrawal and immediate local hide.
+
+## Optional attendee tier — local 0.17.0 / connector 0.10.0
+
+Calendar and source rules each support **Titles + times + attendees** (`attendees`). Both must
+permit it before local attendees leave. Saving this tier requires `acknowledge_attendees=true`,
+in addition to title acknowledgement when applicable. Existing saved settings are unchanged.
+Per-event private/busy overrides, stale source checks, pause and type-off still win. A reviewed
+replacement title may include attendees only when both attendee gates permit it. Names/emails
+can themselves identify sensitive relationships: preview the exact projection before enabling.
+
+Only available valid email addresses and display names are projected. Addresses are deduplicated
+case-insensitively, sorted, and bounded to 100 people per event. Resource attendees are excluded.
+RSVP state, organizer fields, contact notes, roles, attachments, bodies and provider metadata
+are not included. Context windows and generic availability remain attendee-free. Source attendee
+changes update the local revision and invalidate an event-specific title review.
+
+The node checks the authenticated `/v1/capabilities` endpoint before unpaused attendee exchange.
+An older receiver blocks that exchange with an upgrade message; selecting a lower level resumes
+legacy-compatible traffic. Paused withdrawal does not depend on this capability. The receiver
+**and its recipient adapter** must be updated before enabling the tier. A capability flag on the
+connector alone does not prove a downstream application has applied a release.
+
+The same type ceiling permits names/emails on native records returned from the connected domain;
+local source rules apply only to local exports. Incoming mirrors are never re-exported. Lowering
+the ceiling strips attendees; snapshots preserve stable event IDs and replace the active view.
+Adapters must clear formerly received attendees from event displays and retrieval indexes on
+downgrade, and honor existing expiry/withdrawal. This does not erase copies already retained in
+recipient logs, chat history or backups.
+
+Acceptance: use a synthetic event with one attendee. Verify local attendee details, then enable
+both tiers and acknowledge disclosure. Confirm preview and receiver contain only title, timing
+and the person's name/email. Lower either local gate: the next release must retain the same
+event identity without attendees. Pause sharing: the active release must withdraw.

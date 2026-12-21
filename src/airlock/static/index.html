@@ -19,7 +19,7 @@
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="32" height="32">airlock<span>0.16.2</span></a>
+    <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="32" height="32">airlock<span>0.17.0</span></a>
     <nav aria-label="Main navigation">
       <button class="nav active" data-view="chat"><span>◉</span> Chat</button>
       <button class="nav" data-view="calendar"><span>▦</span> Calendar</button>
@@ -81,7 +81,8 @@
     <div id="release-type-rules"></div>
     <details class="inline-help"><summary>Calendar sources &amp; limits</summary><p>A source must be allowed here to share its events. Event reviews may approve exceptions, within the Calendar or Context level above.</p><div id="release-source-rules"></div></details>
     <label id="release-title-confirmation" class="checkbox" hidden><input id="release-title-ack" type="checkbox">Allow original event and context titles to leave.</label>
-    <p class="muted">These levels apply in both directions. Context is soft guidance, never busy time; even its category and preference can reveal information. Calendar details, to-do notes, and attendees stay private. Local to-dos need a release review before leaving; connected-domain items arrive automatically.</p>
+    <label id="release-attendee-confirmation" class="checkbox" hidden><input id="release-attendee-ack" type="checkbox">Allow attendee names and email addresses to leave from sources set to the attendee tier. Review the allowed fields below.</label>
+    <p class="muted">These levels apply in both directions. Context is soft guidance, never busy time; even its category and preference can reveal information. Descriptions, locations and to-do notes stay private. Attendees are shared only at the attendee tier; up to 100 names and email addresses per event. This tier requires an updated connector and recipient. Local to-dos need a release review before leaving; connected-domain items arrive automatically.</p>
     <button id="sharing-todos" type="button" class="text-button">Review to-do sharing ↗</button><p id="release-save-status" role="status"></p>
   </form>
   <details class="control-card" id="connection-options"><summary>Connection &amp; incoming availability</summary>
@@ -123,7 +124,7 @@
         <p class="muted">Subscribe to an Outlook ICS publishing link. Titles and times stay local until you approve sharing.</p>
         <label for="calendar-link-name">Calendar name</label><input id="calendar-link-name" maxlength="160" required placeholder="Work calendar">
         <label for="calendar-link-url">Private ICS link</label><input id="calendar-link-url" type="password" maxlength="4096" autocomplete="off" required placeholder="https://outlook…/calendar.ics">
-        <details class="inline-help"><summary>Get a link from Outlook</summary><p>In Outlook on the web: Settings → Calendar → Shared calendars → Publish a calendar. Choose the least detailed permitted option, then copy the ICS link. Publishing must be allowed by your organization. Anyone with that link may read the published fields; keep it private.</p><p>Airlock stores the link in macOS Keychain and checks about every five minutes while awake. Microsoft may cache updates. Descriptions, attendees and attachments are not imported.</p></details>
+        <details class="inline-help"><summary>Get a link from Outlook</summary><p>In Outlook on the web: Settings → Calendar → Shared calendars → Publish a calendar. Choose the least detailed permitted option, then copy the ICS link. Publishing must be allowed by your organization. Anyone with that link may read the published fields; keep it private.</p><p>Airlock stores the link in macOS Keychain and checks about every five minutes while awake. Microsoft may cache updates. Available attendee names and email addresses are imported locally. Descriptions and attachments are discarded. Outlook may omit attendees even with full details enabled.</p></details>
         <button id="save-calendar-link" class="primary">Add calendar link</button><p id="calendar-link-status" role="status"></p>
       </form>
       <article id="microsoft-existing" class="control-card" hidden><h3>Existing Microsoft connection</h3><p id="microsoft-existing-status"></p><button id="remove-microsoft" class="secondary">Remove connection</button></article>

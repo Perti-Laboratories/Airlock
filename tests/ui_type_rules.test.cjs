@@ -59,3 +59,16 @@ test('context is independently opt-in and original titles require acknowledgemen
  toggle.checked=false;toggle.handlers.change();
  assert.equal(w.run('draftTypeRules().context'),'private');
 });
+
+test('attendee tier remains off until selected and requires its own acknowledgement',async()=>{
+ const w=setup();w.run('releaseState.dirty=true;updateReleaseDraft()');
+ assert.equal(w.$('#release-attendee-confirmation').hidden,true);
+ assert.equal(w.$('#release-attendee-ack').checked,false);
+ w.document.querySelector('[data-type-level="calendar"]').value='attendees';
+ w.run('updateReleaseDraft()');assert.equal(w.$('#release-attendee-confirmation').hidden,false);
+ w.$('#release-attendee-ack').checked=true;
+ await w.$('#release-policy-form').handlers.submit({preventDefault(){}});
+ assert.equal(w.calls[0][2].acknowledge_attendees,true);
+ assert.equal(w.calls[0][2].type_rules.calendar,'attendees');
+ assert.equal(w.calls[0][2].rules.local,'original'); // source gate is still separate
+});

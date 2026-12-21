@@ -41,7 +41,7 @@ See [calendar link setup](docs/CALENDAR_LINKS.md).
 
 | Information | Current external-sharing behavior |
 | --- | --- |
-| Calendar | Off by default; approved busy blocks, or explicitly approved titles and times |
+| Calendar | Off by default; approved busy blocks, titles and times, or optional attendee names/emails |
 | To-dos | Off by default; individually reviewed titles/status, optionally approved due dates |
 | Notes, documents, chat, saved memory, contacts and company knowledge | No external connector export |
 | Incoming availability | Optional generic time blocks; no original titles or details |
@@ -173,3 +173,12 @@ organization-permitted Outlook ICS publishing URL. No Graph app registration is 
 option. The link stays in Keychain; titles/times import locally and new calendars start private.
 Anyone holding the original publishing link can read its published fields. Choose the least
 detailed permitted view. See [calendar-link setup and acceptance test](docs/CALENDAR_LINKS.md).
+
+### Calendar attendees (0.17.0)
+
+When an imported calendar supplies attendees, event details show their names and email addresses.
+Outlook publishing may omit these even with all details selected. They remain local until both
+Sharing → Calendar and the intended calendar source are set to **Titles + times + attendees**,
+with disclosure acknowledged. Preview before enabling. The optional tier is bounded to 100 people
+per event and requires connector 0.10.0 plus an updated recipient adapter. See
+[calendar links](docs/CALENDAR_LINKS.md) and the [exchange contract](docs/EXCHANGE_CONTRACT.md).

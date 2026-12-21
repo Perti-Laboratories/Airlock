@@ -66,7 +66,8 @@ def test_parser_minimizes_fields_and_preserves_nonrecurring_identity():
     assert 'PRIVATE' not in json.dumps(rows) and 'private.invalid' not in json.dumps(rows)
     moved=decode(calendar(BASE.replace('T140000Z','T160000Z').replace('T150000Z','T170000Z')),'America/New_York',FIRST,LAST)
     assert moved[0]['id']==rows[0]['id']
-    assert parse_calendar(calendar(BASE),'America/New_York',FIRST,LAST)==rows
+    assert rows[0]['attendees']==[{'name':'','email':'private@example.test'}]
+    assert parse_calendar(calendar(BASE+extra),'America/New_York',FIRST,LAST)==rows
 
 
 def test_recurrence_dst_exclusion_moved_override_and_cancellation():
@@ -132,7 +133,7 @@ def test_subscription_api_sync_privacy_and_reconciliation(workspace,monkeypatch)
     _,llm,sessions,settings=workspace
     vault=Vault(); links=CalendarLinks(vault)
     stamp=datetime.now(UTC)+timedelta(days=1)
-    event='UID:live\r\nDTSTART:'+stamp.strftime('%Y%m%dT%H%M%SZ')+'\r\nDTEND:'+(stamp+timedelta(hours=1)).strftime('%Y%m%dT%H%M%SZ')+'\r\nSUMMARY:Original local title\r\nDESCRIPTION:PRIVATE DETAILS'
+    event='UID:live\r\nDTSTART:'+stamp.strftime('%Y%m%dT%H%M%SZ')+'\r\nDTEND:'+(stamp+timedelta(hours=1)).strftime('%Y%m%dT%H%M%SZ')+'\r\nSUMMARY:Original local title\r\nDESCRIPTION:PRIVATE DETAILS\r\nATTENDEE;CN=Alex Example:mailto:alex@example.test'
     raw=[calendar(event)]
     monkeypatch.setattr('airlock.calendar_links.fetch_calendar',lambda url:raw[0])
     client=TestClient(create_app(settings,llm=llm,sessions=sessions,links=links),base_url=settings.origin)
@@ -145,7 +146,8 @@ def test_subscription_api_sync_privacy_and_reconciliation(workspace,monkeypatch)
     assert result.json()['status']=='completed',result.text
     with sessions() as db:
         source=db.get(CalendarSource,uuid.UUID(ident));e=db.scalar(select(CalendarEvent).where(CalendarEvent.source_id==source.id))
-        assert source.provider=='ics' and e.summary=='' and not e.attendees
+        assert source.provider=='ics' and e.summary==''
+        assert e.attendees==[{'name':'Alex Example','email':'alex@example.test'}]
         assert policy_payload(db)['paused']
         assert all(not x['candidate'] for x in preview(db)['items'])
         assert 'SYNTHETIC-PRIVATE-LINK' not in str(source.__dict__)+str(e.__dict__)+str([t.input_payload for t in db.scalars(select(ToolCall))])
@@ -160,6 +162,14 @@ def test_subscription_api_sync_privacy_and_reconciliation(workspace,monkeypatch)
         db.commit();candidates=[x['candidate'] for x in preview(db)['items'] if x['candidate']]
         assert len(candidates)==1 and candidates[0]['title']=='Work meeting'
         assert 'Changed title' not in str(candidates) and 'PRIVATE' not in str(candidates)
+        assert 'attendees' not in candidates[0]
+        old_revision=e.revision
+    raw[0]=raw[0].replace(b'alex@example.test',b'new@example.test')
+    assert client.post(f'/api/calendar-sources/{ident}/sync',json={}).json()['status']=='completed'
+    with sessions() as db:
+        e=db.get(CalendarEvent,eid)
+        assert e.attendees[0]['email']=='new@example.test' and e.revision==old_revision+1
+        assert all(not x['candidate'] for x in preview(db)['items'])
     raw[0]=b'<html>Login expired</html>'
     assert client.post(f'/api/calendar-sources/{ident}/sync',json={}).json()['status']=='failed'
     with sessions() as db:

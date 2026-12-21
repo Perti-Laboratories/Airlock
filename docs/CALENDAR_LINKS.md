@@ -10,7 +10,8 @@ Google remains available independently. Direct Microsoft Graph setup is hidden i
 1. Open Outlook on the web → Settings → Calendar → Shared calendars.
 2. Under Publish a calendar, choose the calendar and the least detailed permitted view.
    Prefer availability only when sufficient, or titles and availability when those titles
-   are approved for publishing. Airlock does not need all details.
+   are approved for publishing. Attendee intake may require all details if your organization
+   permits it; Outlook can omit attendees even then. Airlock cannot recover omitted fields.
 3. Publish and copy the **ICS** link. An HTML link or an email sharing invitation will not work.
 4. Keep the link on the work computer; paste it only into the local Airlock form.
 
@@ -23,7 +24,7 @@ publishing in Outlook and obtain a new link using the organization's supported p
 
 ## In Airlock
 
-1. Use Settings & Activity → General → Software updates to install 0.16.1 or newer, then reload.
+1. Use Settings & Activity → General → Software updates to install 0.17.0 or newer, then reload.
 2. Open Settings & Activity → Connections → **Calendar link**.
 3. Enter a local name, paste the ICS URL, and choose **Add calendar link**.
 4. Inspect Imported calendars and Calendar. The legend reads **Subscribed · your name**.
@@ -49,8 +50,9 @@ the link again; a rotated link is a new private source, so remove the old source
 - Fetches only HTTPS `/owa/calendar/.../*.ics` URLs on the fixed supported Outlook host allowlist.
   No redirects, embedded credentials, query strings, cookies, ambient proxies or fallback hosts.
   Unsupported endpoints fail explicitly; do not weaken the allowlist to bypass tenant controls.
-- Import only title, timing, busy/free status and tentative status. Descriptions, attendee lists,
-  locations, attachments, alarms and embedded URLs are ignored. No mail or Microsoft write access.
+- Import title, timing, busy/free status, tentative status and up to 100 available attendee
+  names/email addresses. Only mailto attendees are recognized; resources are excluded. Descriptions,
+  locations, attachments, alarms, organizer fields and embedded URLs are ignored. No mail or Microsoft write access.
 - Stable opaque source/occurrence IDs support updates and moved recurrence exceptions. Local notes
   survive refresh. A complete valid snapshot reconciles missing/cancelled events. Parse/transport
   errors retain the previous mirror, mark it stale, and prevent release as fresh calendar context.
@@ -100,3 +102,18 @@ limit, 1 MB input cap and 5,000-occurrence cap remain in effect. Errors never co
 snapshot. A synthetic Outlook-style feed of 50 weekly series with a custom timezone beginning in
 1601 reproduced the earlier timeout; bounded expansion imports its 3,250 in-window occurrences
 within the unchanged limits. An actual tenant feed still requires a local retry after updating.
+
+## Optional attendee sharing (0.17.0)
+
+After syncing, open an event and check **Attendees**. “No attendees supplied” means the imported
+event contains no supported participant addresses; selecting a higher Airlock sharing tier cannot
+create them. Full-detail publishing may expose more through the original Microsoft URL than
+Airlock imports or forwards. Keep that URL private and use only a publishing level permitted by
+your organization.
+
+Sharing → Calendar → **Titles + times + attendees** raises the type ceiling. Set the intended
+calendar source to the same tier and acknowledge attendee disclosure before saving. Review the
+exact preview. Other sources stay at their saved level. Names and email addresses are the only
+additional outbound fields; contacts and private notes are not shared. An updated receiver and
+recipient adapter are required. The type ceiling also controls attendees on incoming connected-
+domain calendar records; generic external availability never includes them.

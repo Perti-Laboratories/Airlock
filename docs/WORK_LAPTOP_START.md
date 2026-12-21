@@ -239,3 +239,12 @@ If your organization permits Outlook calendar publishing, update through General
 then use Connections → Calendar link. Paste the ICS link directly on this Mac; no Graph app registration
 is needed for this source. New subscriptions remain private. See [setup and first test](CALENDAR_LINKS.md)
 before enabling release rules; the original Microsoft publishing URL grants access to its holders.
+
+### Optional attendees (0.17.0)
+
+Use Settings & Activity → General → Software updates, install the available pilot update and
+reload. Sync the subscribed calendar and open an event to check whether Outlook supplies attendees.
+With an updated connector and recipient, choose Sharing → Calendar → **Titles + times + attendees**,
+set only the intended source to the same level, acknowledge and save. Check the preview before
+resuming releases. Lower either level to stop forwarding attendees; no reconnect is needed.
+The tier applies to incoming connected-domain events too, but never to generic red External blocks.

@@ -86,12 +86,13 @@ async function refreshReleases({preserveDraft=false}={}) {
   releaseState.dirty=false;
   $('#release-save-status').textContent='';
   $('#release-title-ack').checked = false;
+  $('#release-attendee-ack').checked = false;
   renderTypeRules(policy.type_rules);
   const rules = $('#release-source-rules'); rules.replaceChildren();
   for (const source of policy.sources) {
     const row = el('label', 'release-rule', source.name + (source.stale ? ' · stale' : ''));
     const select = el('select'); select.dataset.source = source.id;
-    for (const [value, text] of [['private','Keep private'], ['busy','Times without titles'], ['original','Original titles + times']]) {
+    for (const [value, text] of [['private','Keep private'], ['busy','Times without titles'], ['original','Original titles + times'], ['attendees','Titles + times + attendees']]) {
       const option = el('option', '', text); option.value = value; select.append(option);
     }
     select.value = policy.rules[source.id] || 'private'; row.append(select); rules.append(row);
@@ -114,7 +115,7 @@ async function refreshReleases({preserveDraft=false}={}) {
 }
 $('#refresh-releases').addEventListener('click', () => refreshSharing().catch(e => banner(e.message)));
 const releaseTypes = [
- ['calendar','Calendar',[['busy','Time blocks only'],['original','Titles + time blocks']]],
+ ['calendar','Calendar',[['busy','Time blocks only'],['original','Titles + time blocks'],['attendees','Titles + times + attendees']]],
  ['context','Context windows',[['window','Time + category + preference'],['title','Title + time + category + preference']]],
  ['todo','To-dos',[['title','Titles + status'],['title_due','Titles + status + due dates']]],
  ['contacts','Contacts',[]],
@@ -141,8 +142,10 @@ function draftTypeRules(){
    ?document.querySelector('[data-type-level="'+key+'"]').value:'private']))};
 }
 function updateReleaseDraft(){
- const hasTitles=(draftTypeRules().calendar==='original'||draftTypeRules().context==='title')&&[...document.querySelectorAll('#release-source-rules select')].some(s=>s.value==='original');
+ const hasTitles=(['original','attendees'].includes(draftTypeRules().calendar)||draftTypeRules().context==='title')&&[...document.querySelectorAll('#release-source-rules select')].some(s=>['original','attendees'].includes(s.value));
  $('#release-title-confirmation').hidden=!hasTitles||!releaseState.dirty;
+ const hasAttendees=draftTypeRules().calendar==='attendees'||[...document.querySelectorAll('#release-source-rules select')].some(s=>s.value==='attendees');
+ $('#release-attendee-confirmation').hidden=!hasAttendees||!releaseState.dirty;
  $('#release-save').disabled=!releaseState.dirty;
  if(typeof renderSharingStatus==='function')renderSharingStatus();
 }
@@ -151,7 +154,7 @@ $('#release-policy-form').addEventListener('submit', async event => {
   event.preventDefault();
   try {
     const rules = Object.fromEntries([...document.querySelectorAll('#release-source-rules select')].map(s => [s.dataset.source,s.value]));
-    await api('/api/release-policy','PUT',{expected_revision:releaseState.policy.revision, paused:$('#release-paused').checked, rules, type_rules:draftTypeRules(), acknowledge_titles:$('#release-title-ack').checked});
+    await api('/api/release-policy','PUT',{expected_revision:releaseState.policy.revision, paused:$('#release-paused').checked, rules, type_rules:draftTypeRules(), acknowledge_titles:$('#release-title-ack').checked, acknowledge_attendees:$('#release-attendee-ack').checked});
     await refreshSharing(); $('#release-save-status').textContent = 'Rules saved.';
   } catch (e) {$('#release-save-status').textContent = e.message;}
 });

@@ -28,6 +28,7 @@ ERROR_CODES = {
 def decode(raw, timezone, first, last):
     import icalendar
     import recurring_ical_events
+    from airlock_contracts import project_attendees
     # UTF-8 signatures are transport metadata, not part of the VCALENDAR envelope.
     raw = raw.removeprefix(b'\xef\xbb\xbf')
     if len(raw) > 1_000_000 or not raw.lstrip().startswith(b'BEGIN:VCALENDAR') or not raw.rstrip().endswith(b'END:VCALENDAR'):
@@ -125,12 +126,18 @@ def decode(raw, timezone, first, last):
         if key in seen:
             raise ValueError('Duplicate occurrence')
         seen.add(key)
+        guests = event.get('ATTENDEE', [])
+        guests = guests if isinstance(guests, list) else [guests]
+        attendees = project_attendees([{'email': str(guest)[7:], 'name': str(guest.params.get('CN') or ''),
+            'resource': str(guest.params.get('CUTYPE', '')).upper() in ('RESOURCE', 'ROOM')}
+            for guest in guests if str(guest).lower().startswith('mailto:')])
         result.append({'id': key, 'title': str(event.get('SUMMARY') or 'Busy')[:240],
             'start': a.isoformat() if all_day else start.astimezone(zone).isoformat(),
             'end': b.isoformat() if all_day else end.astimezone(zone).isoformat(), 'all_day': all_day,
             'timezone': timezone, 'blocks_time': duration > timedelta(0) and str(event.get('TRANSP', '')).upper() != 'TRANSPARENT'
                 and str(event.get('X-MICROSOFT-CDO-BUSYSTATUS', '')).upper() not in ('FREE', 'WORKINGELSEWHERE'),
-            'status': 'tentative' if str(event.get('STATUS', '')).upper() == 'TENTATIVE' else 'scheduled'})
+            'status': 'tentative' if str(event.get('STATUS', '')).upper() == 'TENTATIVE' else 'scheduled',
+            'attendees': attendees})
         if len(result) > MAX_EVENTS:
             raise ValueError('Too many occurrences')
     result.sort(key=lambda row: (datetime.fromisoformat(row['start']).replace(tzinfo=zone)

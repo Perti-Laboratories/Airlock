@@ -1,6 +1,7 @@
 """Harness-independent wire contract. Never imports either application's storage/models."""
 import base64
 import json
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
@@ -44,11 +45,51 @@ class Interval(Strict):
         return self
 
 
+class CalendarAttendee(Strict):
+    name: str = Field(max_length=160)
+    email: str = Field(min_length=3, max_length=254)
+
+    @model_validator(mode='after')
+    def address(self):
+        if not re.fullmatch(r'[^@\s<>:,;?/\\]+@[^@\s<>:,;?/\\]+', self.email):
+            raise ValueError('Invalid attendee address.')
+        if any(ord(c) < 32 for c in self.name):
+            raise ValueError('Invalid attendee name.')
+        return self
+
+
+def project_attendees(values):
+    """Only names/email addresses, deduplicated and bounded; no provider metadata."""
+    people = {}
+    for value in values or []:
+        if not isinstance(value, dict) or value.get('resource'):
+            continue
+        if not isinstance(value.get('email'), str) or not isinstance(value.get('name', ''), str):
+            continue
+        try:
+            person = CalendarAttendee(name=' '.join((value.get('name') or '').split())[:160],
+                                      email=value['email'].strip())
+        except ValueError:
+            continue
+        people.setdefault(person.email.casefold(), person)
+        if len(people) == 100:
+            break
+    return [people[key].model_dump() for key in sorted(people)]
+
+
 class CalendarProjection(Interval):
     kind: Literal['calendar'] = 'calendar'
     export_id: uuid.UUID
     title: str = Field(min_length=1, max_length=160)
     busy: Literal[True] = True
+    attendees: list[CalendarAttendee] | None = Field(default=None, max_length=100)
+
+    @model_serializer(mode='wrap')
+    def compatible_calendar(self, handler):
+        result = handler(self)
+        if self.attendees is None:
+            result.pop('attendees', None)
+        return result
 
 
 class ContextProjection(Interval):
@@ -182,7 +223,7 @@ class RecordRules(Strict):
             result.pop('context', None)  # Preserve the existing wire shape when disabled.
         return result
 
-    calendar: Literal['private', 'busy', 'original'] = 'private'
+    calendar: Literal['private', 'busy', 'original', 'attendees'] = 'private'
     todo: Literal['private', 'title', 'title_due'] = 'private'
 
 
@@ -212,7 +253,10 @@ def filter_records(items, rules):
     result = []
     for item in items:
         if item.kind == 'calendar' and rules.calendar != 'private':
-            result.append(item.model_copy(update={'title': 'Busy'}) if rules.calendar == 'busy' else item)
+            changes = {} if rules.calendar == 'attendees' else {'attendees': None}
+            if rules.calendar == 'busy':
+                changes['title'] = 'Busy'
+            result.append(item.model_copy(update=changes))
         elif item.kind == 'context' and rules.context != 'private':
             result.append(item.model_copy(update={'title': 'Context'}) if rules.context == 'window' else item)
         elif item.kind == 'todo' and rules.todo != 'private':

@@ -188,7 +188,8 @@ Calendar writes are unavailable. Source contact routing remains local and preser
 
 New sources have no release approval. Account connection, calendar selection and custom-title editing
 never unpause sharing. The event's reviewed display title is a separate projection field, bound to event
-and policy revisions; notes/locations/attendees stay outside the exchange allowlist. This is user review,
+and policy revisions; notes and locations stay outside the exchange allowlist. Attendee names/emails require the
+separate, acknowledged attendee tier at both type and source level. This is user review,
 not a CUI classifier, declassification authority, certification or a guarantee that metadata is harmless.
 Local database content, embeddings and backups remain within the organization's required protection scope.
 Live GCC/GCC High sign-in and organizational access policies must be acceptance-tested with IT.
@@ -198,7 +199,22 @@ Live GCC/GCC High sign-in and organizational access policies must be acceptance-
 Calendar-link subscriptions store the publishing URL in macOS Keychain and use a fixed Microsoft
 HTTPS host/path allowlist. URLs are not serialized into reports, calendar provenance or external
 projections. The isolated bounded parser does not fetch embedded URLs, execute alarms or import
-bodies/attendees/attachments. New subscriptions are private under existing source/type release gates.
+bodies or attachments. Available attendee names/email addresses are imported locally and
+remain private unless the separate attendee tier is approved. New subscriptions are private under existing source/type release gates.
 Publishing itself grants access to anyone holding the URL; the Airlock release boundary cannot
 restrict or revoke Microsoft's original feed. Use the minimum organization-permitted publishing
 level and treat the link as a credential. See [setup and limitations](docs/CALENDAR_LINKS.md).
+
+## Optional calendar attendees (0.17.0)
+
+Attendee disclosure is off under existing rules. The calendar type and individual source must
+both permit the attendee tier, with explicit acknowledgement on saving. Only names/email addresses
+(up to 100 people per event) can cross, never RSVP state, contact notes, organizer fields or resource
+attendees. Names/emails can disclose sensitive relationships; minimizing fields is not a guarantee
+that the content is safe. Context windows and generic incoming availability exclude attendees.
+
+Recipients must support this contract and replace previously admitted attendees on downgrade,
+withdrawal or expiry. The supplied adapter updates active records and retrieval indexes without
+creating permanent contacts. Copies already retained in downstream chat, logs or backups cannot
+be recalled. The authenticated capability check prevents an older connector receiving a new-format
+release; it does not attest to downstream application behavior.
