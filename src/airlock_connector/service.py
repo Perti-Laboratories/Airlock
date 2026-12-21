@@ -125,6 +125,11 @@ def create_connector(config, path):
     def health():
         return {'service':'airlock-connector','schema_version':1}
 
+    @app.get('/v1/capabilities')
+    def capabilities(request: Request):
+        auth(request, 'device')
+        return {'calendar_attendees': True}
+
     @app.post('/v1/pair')
     def pair(body: Pair):
         import base64

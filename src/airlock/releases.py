@@ -10,13 +10,13 @@ from .models import ReleasePolicy, ReleaseOverride, CalendarSource, RecordExchan
 from .calendar import list_events, find_event
 from .calendar_sync import source_payload
 
-Mode = Literal["private", "busy", "original"]
+Mode = Literal["private", "busy", "original", "attendees"]
 
 
 class TypeRules(StrictModel):
     # These are disclosure ceilings, never a substitute for source/item approval.
     context: Literal['private', 'window', 'title'] = 'private'
-    calendar: Literal["private", "busy", "original"] = "private"
+    calendar: Literal["private", "busy", "original", "attendees"] = "private"
     todo: Literal["private", "title", "title_due"] = "private"
     contacts: Literal["private"] = "private"
     memory: Literal["private"] = "private"
@@ -33,6 +33,7 @@ class PolicyBody(StrictModel):
     paused: bool
     rules: dict[str, Mode] = Field(max_length=100)
     acknowledge_titles: bool = False
+    acknowledge_attendees: bool = False
     type_rules: TypeRules | None = None
 
 
@@ -87,9 +88,11 @@ def save_policy(db, body):
     type_rules = body.type_rules.model_dump() if body.type_rules is not None else (
         current["type_rules"] if db.get(ReleasePolicy, DOMAIN) else legacy_type_rules()
     )
-    if ((type_rules["calendar"] == "original" or type_rules["context"] == "title") and "original" in body.rules.values()
+    if ((type_rules["calendar"] in ('original', 'attendees') or type_rules["context"] == "title") and any(v in ('original','attendees') for v in body.rules.values())
             and not body.acknowledge_titles):
         raise ActionError("Explicitly allow original titles before saving that rule.")
+    if (type_rules['calendar'] == 'attendees' or 'attendees' in body.rules.values()) and not body.acknowledge_attendees:
+        raise ActionError('Explicitly allow attendee names and email addresses before saving that tier.')
 
     def apply():
         row = db.get(ReleasePolicy, DOMAIN)
@@ -161,6 +164,9 @@ def preview(db):
     for event in events:
         source = event["source_id"] or "local"
         mode = policy["rules"].get(source, "private")
+        source_attendees = mode == 'attendees'
+        if source_attendees:
+            mode = 'original'
         override = overrides.get(event["id"])
         review_needed = bool(
             override
@@ -208,6 +214,9 @@ def preview(db):
             if is_context:
                 candidate.update(kind='context', busy=False, context_type=event['context_type'],
                                  scheduling_effect=event['scheduling_effect'])
+            elif level == 'attendees' and source_attendees and mode in ('original', 'reviewed'):
+                from airlock_contracts import project_attendees
+                candidate['attendees'] = project_attendees(event.get('attendees', []))
             reason = "Eligible under current rules"
         # This wrapper is local review information; only candidate is the payload preview.
         items.append(

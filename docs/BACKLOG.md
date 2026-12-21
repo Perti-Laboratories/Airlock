@@ -71,3 +71,11 @@ Microsoft writes. Tenant publishing and physical work-Mac acceptance remain envi
 - #33: 0.16.1 fixes BOM/calendar-zone compatibility, adds static private import diagnostics and calendar connection removal; direct Graph setup hidden. Live feed retest pending.
 
 - #35: 0.16.2 bounds ICS recurrence expansion to the sync window, retaining parser limits; synthetic Outlook custom-timezone timeout regression covered.
+
+## Optional calendar attendees (#37)
+
+Local 0.17.0 / connector 0.10.0 adds minimal ICS attendee intake and a default-off, explicitly
+acknowledged calendar/source tier. Names/emails only, maximum 100 people, with legacy lower-level
+wire shape preserved. Capability detection blocks old receivers. Synthetic tests cover both gates,
+preview, two-way transport, downgrade, pause, invalid metadata and no echo. Live tenant availability
+and owner acceptance remain to be checked; Outlook feeds may omit attendees.

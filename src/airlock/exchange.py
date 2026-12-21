@@ -19,6 +19,10 @@ class ExchangeKeys(Keychain):
     service='Airlock.Exchange.v1'
 
 
+class AttendeeUpgradeRequired(ActionError):
+    pass
+
+
 def validate_endpoint(value, allow_loopback=False):
     u=urlsplit(value)
     if u.username or u.password or u.query or u.fragment or u.path not in {'','/'} or not u.hostname:
@@ -144,6 +148,15 @@ def exchange_once(sessions, *, vault=None, transport=None, force=False):
             if not credentials or not credentials.get('token'):
                 raise ActionError('Connector credential unavailable.')
             wire=transport or Transport(s.endpoint,credentials['token'])
+            sharing = policy_payload(db)
+            if not sharing['paused'] and sharing['type_rules']['calendar'] == 'attendees':
+                try:
+                    capabilities = audited(db, 'exchange.capabilities', {}, lambda: wire.request('GET', '/v1/capabilities'))
+                    supported = capabilities.get('calendar_attendees') is True
+                except Exception:
+                    supported = False
+                if not supported:
+                    raise AttendeeUpgradeRequired('Attendee sharing needs an updated connector. Update the receiver or select Titles + time blocks to resume exchange.')
             projected=content(db)
             fingerprint=hashlib.sha256(json.dumps(projected,sort_keys=True).encode()).hexdigest()
             old=ReleaseSnapshot.model_validate_json(s.outbox['document']) if s.outbox else None
@@ -192,12 +205,12 @@ def exchange_once(sessions, *, vault=None, transport=None, force=False):
             task_board.sync(db, s, credentials, wire)
             s.error=None;s.failures=0;s.next_attempt_at=now()+timedelta(seconds=30)
             db.commit()
-        except Exception:
+        except Exception as exc:
             restore_audit_after_rollback(db)
             s=db.get(ExchangeState,DOMAIN)
             s.failures+=1
             s.next_attempt_at=now()+timedelta(seconds=min(300,15*2**min(s.failures,5)))
-            s.error='Exchange unavailable or package rejected. Check pairing and retry; private data was not included in this error.'
+            s.error=str(exc) if isinstance(exc, AttendeeUpgradeRequired) else 'Exchange unavailable or package rejected. Check pairing and retry; private data was not included in this error.'
             db.commit()
 
 

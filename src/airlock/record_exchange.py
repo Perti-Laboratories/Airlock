@@ -135,6 +135,7 @@ def calendar_overlays(db, start, end):
                 context_type=item.context_type if item.kind == 'context' else None,
                 scheduling_effect=item.scheduling_effect if item.kind == 'context' else 'hard',
                 local_note='', revision=snapshot.revision, source_refs=[], series_start=item.start,
+                attendees=[a.model_dump() for a in item.attendees or []] if item.kind == 'calendar' else [],
                 series_end=item.end, read_only=True, origin='recipient'))
     return result
 

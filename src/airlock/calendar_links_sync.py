@@ -40,7 +40,7 @@ def sync_source(db, links, source):
         for field in ('title','timezone','all_day','blocks_time'):
             setattr(event, field, getattr(body, field))
         event.start_at, event.end_at = start, end
-        event.summary = ''; event.location = ''; event.attendees = []
+        event.summary = ''; event.location = ''; event.attendees = item.get('attendees', [])
         event.status = item['status']; event.scheduling_effect = 'hard' if body.blocks_time else 'informational'
         event.external_etag = fingerprint; event.last_synced_at = now(); event.sync_status = 'synced'
         event.source_refs = [{'type':'ics_calendar','source_id':str(source.id),'external_event_id':key}]
